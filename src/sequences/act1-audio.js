@@ -84,15 +84,16 @@ export function startAct1Audio({ system, audio, anchor, dialogue, combat }) {
     }, 1000);
   }
 
-  const arm = () => {
-    window.removeEventListener('pointerdown', arm);
-    window.removeEventListener('keydown', arm);
+  // Triggered EXPLICITLY when the player enters the dungeon (after the fan-game
+  // screen + Enter), NOT on the first user gesture — otherwise the BEGIN click
+  // that starts the Act-0 comic kicks this whole flow off UNDER the comic
+  // (RectoR 2026-07-28). Idempotent.
+  function begin() {
     if (started) return;
     started = true;
     flow().catch((e) => console.warn('[act1] audio flow error:', e));
     startAmbience();
     if (typeof window !== 'undefined') window.__act1 = { started: true };
-  };
-  window.addEventListener('pointerdown', arm);
-  window.addEventListener('keydown', arm);
+  }
+  return { begin };
 }

@@ -121,6 +121,7 @@ export async function introSequence(d) {
   d.cam(null, 1.7, 0);                      // start wide…
   await d.fade(0, 1.2);                     // reveal the dungeon
   d.cam(null, 1, 5);                        // …and drift in close over 5s
+  d.ctx.startAct1?.();                      // NOW kick the Act-1 audio flow (announcer → …)
   d.card('system', 'Welcome, Crawler!', 'Say hello to Floor One. It has been SO looking forward to meeting you.');
   await d.wait(2.6);
   d.innerVoice('Warm. Bright. Deep underground. Every single part of that math was wrong.');

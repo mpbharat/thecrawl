@@ -104,6 +104,7 @@ export function startCarlScene(canvas) {
   // -- Floor: authored Act 1-4 slice map by default (SLICE-MAP-SPEC);
   //    ?sandbox=1 keeps the procedural dungeon for combat/dev testing.
   let floorData = null;
+  let act1Audio = null;   // set when the slice resolves; triggered after Act-0 + Enter
   let donut = null; // Donut companion — spawned once the floor resolves
   let mordecai = null; // guild NPC (talk with F when near)
   let chatBusy = false;
@@ -138,8 +139,11 @@ export function startCarlScene(canvas) {
     const guildPoi = fd.pois.find((p) => p.type === 'guild');
     if (guildPoi) mordecai = createMordecai(app, fd.mordecai || { x: guildPoi.x + 1.5, z: guildPoi.z - 1.5, ry: 160 });
     donut = createDonutCompanion(app, { anchor, getFloor: () => floorData, getCarl: () => carlEntity });
-    // Act 1 audio flow (announcer -> movement -> barrage -> interface -> Carl)
-    if (!sandbox) startAct1Audio({ system, audio, anchor, dialogue, combat });
+    // Act 1 audio flow (announcer -> movement -> barrage -> interface -> Carl).
+    // Captured, NOT self-armed: the director triggers it after the fan-game
+    // screen + Enter (see director ctx `startAct1`), so it never plays under
+    // the Act-0 comic.
+    if (!sandbox) act1Audio = startAct1Audio({ system, audio, anchor, dialogue, combat });
   });
 
   // -- Carl anchor: camera follows this; movement drives this position
@@ -176,7 +180,8 @@ export function startCarlScene(canvas) {
   const dialogue = initDialogue();
   const panels = initPanels(audio);
   const achievements = initAchievements(system, audio);
-  const director = initDirector(app, { camera, anchor, hud, system, audio, dialogue, panels, achievements });
+  const director = initDirector(app, { camera, anchor, hud, system, audio, dialogue, panels, achievements,
+    startAct1: () => act1Audio?.begin() });
 
   // Episode-1 cold open is the DEFAULT entry (RectoR 2026-07-24: motion comic →
   // gameplay is the game's beginning). Skippable (ESC); ?sandbox=1 boots dev
