@@ -1,0 +1,60 @@
+{
+  "_note": "Voice-line registry, grouped by speaker for ElevenLabs TTS. All text is original writing in each character's voice (NOT transcribed from the books). Game code will reference lines by id so generated audio maps cleanly. Add lines here as new dialogue is written.",
+  "speakers": {
+    "system": {
+      "name": "The System / AI Announcer",
+      "voice_note": "Sardonic intergalactic game-show AI. Smooth, amused, faintly condescending. Delivers rules and death like entertainment."
+    },
+    "announcer": {
+      "name": "The Announcer",
+      "voice_note": "Stadium-hype showrunner voice. Booming, delighted, feeds on carnage like a crowd wave."
+    },
+    "carl": {
+      "name": "Carl",
+      "voice_note": "Gruff, wry, working-class American man, mid-30s. Ex-Coast Guard. Dry humour, tired, tough. First-person inner monologue."
+    },
+    "barman": {
+      "name": "Bopca Protector (safe-room caretaker)",
+      "voice_note": "Furry, gorilla-ish safe-room keeper. Weary, cynical, seen-it-all, secretly caring."
+    },
+    "mordecai": {
+      "name": "Mordecai (Floor-1 guide)",
+      "voice_note": "Anthropomorphic rat, quirky accent, alchemist-tinkerer. Chatty, opinionated. (Lines TBD.)"
+    },
+    "donut": {
+      "name": "Princess Donut",
+      "voice_note": "Posh, imperious show-cat. Dramatic, vain, surprisingly deadly. (Lines TBD.)"
+    }
+  },
+  "lines": [
+    { "id": "system.intro.1", "speaker": "system", "text": "The floor is quiet. That never lasts.", "context": "arrival on Floor 1", "emotion": "wry" },
+    { "id": "system.intro.quest", "speaker": "system", "text": "Reach the next floor before the collapse timer hits zero.", "context": "first quest popup", "emotion": "matter-of-fact" },
+    { "id": "system.intro.3", "speaker": "system", "text": "Sponsors are watching. Try to make it entertaining.", "context": "intro flavor", "emotion": "amused" },
+    { "id": "system.room.guild", "speaker": "system", "text": "Tutorial Guild discovered.", "context": "entering the guild", "emotion": "neutral" },
+    { "id": "system.room.safe", "speaker": "system", "text": "Safe Room reached. Enemies cannot follow you in.", "context": "entering a safe room", "emotion": "neutral" },
+    { "id": "system.room.restroom", "speaker": "system", "text": "Restroom. A moment out of sight.", "context": "entering a restroom", "emotion": "dry" },
+    { "id": "system.room.boss", "speaker": "system", "text": "Boss chamber. A neighborhood boss lurks within.", "context": "entering a boss chamber", "emotion": "ominous" },
+    { "id": "system.room.stairs", "speaker": "system", "text": "Stairwell down located.", "context": "finding the stairs", "emotion": "neutral" },
+    { "id": "system.kill", "speaker": "system", "text": "Enemy down. Forty experience.", "context": "on kill", "emotion": "clipped" },
+    { "id": "system.spree", "speaker": "system", "text": "Killing spree. The crowd approves.", "context": "5-kill streak", "emotion": "amused" },
+    { "id": "system.ammo_out", "speaker": "system", "text": "Out of jugs. No moonshine left. Improvise.", "context": "no Jug O'Boom ammo", "emotion": "dry" },
+    { "id": "system.faint", "speaker": "system", "text": "You fainted. Donut drags you to the nearest safe room.", "context": "Carl reaches 0 HP", "emotion": "mock-sympathetic" },
+    { "id": "system.rested", "speaker": "system", "text": "Rested. Health and mana restored.", "context": "safe-room rest", "emotion": "neutral" },
+    { "id": "carl.room.guild", "speaker": "carl", "text": "Somebody actually set up shop down here.", "context": "entering the guild", "emotion": "curious" },
+    { "id": "carl.room.safe", "speaker": "carl", "text": "Finally. A breather.", "context": "entering a safe room", "emotion": "relieved" },
+    { "id": "carl.room.restroom", "speaker": "carl", "text": "No cameras in here. Small mercies.", "context": "entering a restroom", "emotion": "dry" },
+    { "id": "carl.room.boss", "speaker": "carl", "text": "Yeah. Something big lives here.", "context": "entering a boss chamber", "emotion": "tense" },
+    { "id": "carl.room.entrance", "speaker": "carl", "text": "Nowhere to go but down.", "context": "the entrance", "emotion": "resigned" },
+    { "id": "carl.room.stairs", "speaker": "carl", "text": "There's the way down.", "context": "finding the stairs", "emotion": "grim" },
+    { "id": "carl.wake", "speaker": "carl", "text": "Okay. Round two.", "context": "waking after a faint", "emotion": "gritty" },
+    { "id": "carl.barman", "speaker": "carl", "text": "Smells better than it looks.", "context": "ordering in a safe room", "emotion": "wry" },
+    { "id": "a1.ann.flooropen", "speaker": "announcer", "text": "CRAWL DAY ONE, CRAWLERS! The floor is OPEN! Ohhh, I have a GOOD feeling about this batch!", "context": "Act 1 opener, Announcer debut", "emotion": "ecstatic", "file": "ann_flooropen" },
+    { "id": "a1.sys.movement", "speaker": "system", "text": "Moving is simple: pick a destination and go. Borant is not liable for destinations picked poorly.", "context": "Act 1 movement tutorial", "emotion": "legal", "file": "vo_a1_sys_movement" },
+    { "id": "a1.sys.interface", "speaker": "system", "text": "Your interface is now active. Most crawlers figure out the menus in a day. The others make wonderful television.", "context": "Act 1 interface unlock", "emotion": "itemread", "file": "vo_a1_sys_interface", "placeholder": true },
+    { "id": "a1.sys.ach.stairs", "speaker": "system", "text": "New. Achievement. Took The Stairs. Most take the stairs. The ones who didn't are more interesting.", "context": "Act 1 barrage 1", "emotion": "achievement", "file": "vo_a1_sys_ach_stairs", "placeholder": true },
+    { "id": "a1.sys.ach.pet", "speaker": "system", "text": "New. Achievement. Pet Parent. You brought a dependent into a death dungeon. Bold.", "context": "Act 1 barrage 2", "emotion": "achievement", "file": "vo_a1_sys_ach_pet", "placeholder": true },
+    { "id": "a1.sys.ach.pants", "speaker": "system", "text": "New. Achievement. No Pants, No Problem. Reward: our respect. Redeemable nowhere.", "context": "Act 1 barrage 3", "emotion": "achievement", "file": "vo_a1_sys_ach_pants", "placeholder": true },
+    { "id": "a1.carl.fivedays", "speaker": "carl", "text": "Five days?! The whole floor eats itself in five days. ...Fantastic.", "context": "Act 1 collapse-timer react", "emotion": "shock-dry", "file": "vo_a1_carl_fivedays" },
+    { "id": "a1.carl.wonder1", "speaker": "carl", "text": "That's somebody's living room. That was somebody's living room.", "context": "Act 1 wonder room", "emotion": "grief", "file": "vo_a1_carl_wonder1" }
+  ]
+}

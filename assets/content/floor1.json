@@ -1,0 +1,551 @@
+{
+  "_meta": {
+    "floor": 1,
+    "title": "Dungeon Crawler Carl — Floor 1 Canonical Content Library",
+    "sources": {
+      "wiki": "data/wiki.db (pages / wiki_text FTS) — PRIMARY",
+      "book": "data/dcc.db (monsters/items/characters/events/floors) — SECONDARY"
+    },
+    "priority_rule": "Wiki preferred over book on conflict; conflicts noted per-record in _source. Missing canon numbers set to null with _gap:true.",
+    "ref_image_dir": "game/assets-src/reference/wiki-images/"
+  },
+
+  "floor": {
+    "id": 1,
+    "name": "The First Floor",
+    "theme": "Underground stone tunnel-city — a giant square grid of wide torch-lit arteries (~30ft x 30ft) intersected by twisty maze-like alleys, laid out like a condensed version of the city above. Not a forest. Humid, stuffy, dimly lit. Official theme label: Tutorial / Generic Fantasy. Each square holds four neighborhoods; each neighborhood has its own area-specific mob and neighborhood boss.",
+    "hazards": [
+      "Restroom gore trap: for the first 30 hours, if a crawler opens a restroom door but a second crawler enters, the second explodes in gore",
+      "Toilet suction: unexplained deadly toilet-suction issue for the first 60 hours",
+      "Goblin Murder Dozer: steam-powered goblin war machine that chases crawlers through the arteries",
+      "Explosive goblins ('funpowder' / Goblin Dynamite) — volatile, can detonate from loud noise or mishandling",
+      "Bad Llama lava-spit (scorching, sulfurous)",
+      "Rot Sticker / Scatterer explosive and sepsis attacks",
+      "Level collapse: entire floor collapses at end of the timer",
+      "Level 2 Rats infest every neighborhood as janitor mobs and consume crawler corpses"
+    ],
+    "collapse_days_book": 5,
+    "_collapse_source": "wiki (First Floor: duration = 5 Days; start Tues Jan 03 ~2:30 AM PST, end Sun Jan 08)",
+    "exits": 75000,
+    "starting_crawlers_note": "Under 13 million humans entered; already under 10 million by the sealing announcement (Cascadia).",
+    "mob_level_range": "1-5",
+    "neighborhood_boss_level_range": "7-9",
+    "_source": "wiki"
+  },
+
+  "rooms": [
+    {
+      "type": "entrance",
+      "desc": "Dungeon Entrance — an ornate wrought-iron staircase descending from the freezing surface of Earth into the glowing warmth of the First Floor. Precedes the floor proper.",
+      "props": ["wrought-iron spiral staircase", "warm glow", "torches"],
+      "_source": "wiki"
+    },
+    {
+      "type": "corridor",
+      "desc": "Main artery / hall: ~30ft wide x 30ft high stone tunnel dimly lit by torches, stretching out of sight. Branching alleyways of varying width — some smooth-hewn stone, some dark red brick with glowing green lichen-like growth, some in absolute darkness. Humid and stuffy.",
+      "props": ["torches", "green lichen growths", "red brick walls", "dead-end mazes", "dungeon signage"],
+      "_source": "wiki"
+    },
+    {
+      "type": "bathroom",
+      "desc": "Restrooms appear roughly every 0.25 mile. Mismatched Earth commercial-building doors (men/women symbols) that are portals always opening to the crawler's own assigned stall. Carl's holds a silver toilet and one roll of toilet paper; Donut's contains a litterbox.",
+      "props": ["silver toilet", "single roll of toilet paper", "litterbox (Donut's)", "mismatched Earth doors"],
+      "_source": "wiki"
+    },
+    {
+      "type": "safe_room",
+      "desc": "Safe Rooms appear every few miles as fast-food restaurants and rest areas teleported from Earth: a Peruvian Taco Bell, an Alabama Waffle House, a restaurant with a ball pit, a DMV waiting room. Three TV screens: collapse/next-episode countdown + remaining-crawler counter, recap-episode screen, and safe-room-specific info. Free rooms/cots, sometimes a privacy curtain.",
+      "props": ["three television screens", "countdown timers", "crawler counter", "cots / rentable rooms", "curtain", "ball pit"],
+      "_source": "wiki"
+    },
+    {
+      "type": "diner",
+      "desc": "Full-service dining safe rooms staffed by non-combatant Bopca Protector NPCs (e.g., Tally, Sebastian on Floor 1). Bopca cook meals for crawlers. Smaller unstaffed safe rooms instead give once-per-day Experience Cookies or +1 DEX candies.",
+      "props": ["dining tables", "Bopca chef NPC", "Experience Cookies", "+1 DEX candies"],
+      "_source": "wiki"
+    },
+    {
+      "type": "kitchen",
+      "desc": "Food-prep area of staffed safe rooms where Bopca protectors (good cooks) prepare meals. Tied to the safe-room diner.",
+      "props": ["cooking station", "prepared food"],
+      "_source": "wiki+book"
+    },
+    {
+      "type": "tutorial_guild",
+      "desc": "Tutorial Guild Halls liberally populate Floors 1-2. Crawlers complete the Tutorial to unlock the full HUD, Crawler Menus, Inventory and Loot Boxes. On completion the guildmaster becomes that crawler's Game Guide; re-entering any guild hall portals the crawler back to that guide. Mordecai's guild is where Carl/Donut are briefed.",
+      "props": ["guildmaster's room", "portal", "HUD tutorial", "alchemy/potion crafting bench (Mordecai)"],
+      "_source": "wiki"
+    },
+    {
+      "type": "hoarder_room",
+      "desc": "The Hoarder's Boss Chamber: behind a grimy door with a weathered sign 'No Entrar: por orden del Centro de Salud'. A round ~1500 sq ft high-ceilinged room filled with towering mountains of garbage — open black bags spilling fast-food wrappers, Spanish-language magazines, empty cans. Populated by level 1-2 Scatterers.",
+      "props": ["mountains of garbage", "black trash bags", "fast-food wrappers", "Spanish magazines", "empty cans", "weathered health-department sign"],
+      "_source": "wiki"
+    },
+    {
+      "type": "fitness_center",
+      "desc": "Boss room disguised/marked as a fitness center — the Juicer's troglodyte-neighborhood lair. Weight racks with manhole-cover-sized free-weight discs the Juicer hurls (bursting into flame). Carl and Donut approach it as a marked potential boss room.",
+      "props": ["weight racks", "free-weight discs (manhole-cover size)", "gym equipment", "boss-fight music cues"],
+      "_source": "wiki+book"
+    },
+    {
+      "type": "boss_room",
+      "desc": "Boss Chambers — bosses cannot leave them on this floor. Four neighborhood bosses per square (level 7-9). Borough/City Boss lairs are identified by abnormal curves in the otherwise-straight east/west arteries; every Borough and City Boss chamber contains one of the 75,000 stairwells.",
+      "props": ["boss arena", "stairwell (borough/city chambers)", "persistent-loot drop point", "Boss Box reward"],
+      "_source": "wiki"
+    },
+    {
+      "type": "stairwell",
+      "desc": "~32 hours after opening, 75,000 stairwells are distributed across the floor; one is installed in every Borough and City Boss chamber but many are unguarded. Descend with >6h to collapse = held in stasis until collapse; descend with <=6h = head start on Floor 2.",
+      "props": ["descending staircase", "stasis field"],
+      "_source": "wiki"
+    }
+  ],
+
+  "mobs": [
+    {
+      "name": "Goblin (basic)",
+      "tier": "trash",
+      "level": 1,
+      "appearance": "Short (~4ft/120cm), green, mostly bald with pointed ears, angular faces, sharp teeth. On Floor 1 unarmored in leathery rags; extremely light. Some wield wooden sticks with pineapples stuck on the end (which can fall off mid-fight).",
+      "abilities": ["Goblin explosives ('funpowder')", "mechanical ingenuity (steam machines)", "clan-swarm (survivors return with the whole clan)", "high-pitched squealing laugh"],
+      "behavior": "Aggressive, reckless, clan-loyal, mechanically gifted. Intelligent enough to know the Dungeon is a construct. Highly susceptible to drugs/vices; hyper-aggressive when high. Locked in a territorial meth war with Bad Llamas. Speaks a squeak/grunt tongue plus Syndicate Standard.",
+      "has_ref_image": true,
+      "ref_image": "Goblin__frayedfables.webp",
+      "pipeline": "tripo",
+      "_source": "wiki"
+    },
+    {
+      "name": "Goblin Engineer",
+      "tier": "trash",
+      "level": null,
+      "appearance": "Goblin operating steam-powered war machines (Murder Dozer, Copper Chopper) built with coal/water in a permacube.",
+      "abilities": ["operates Goblin Murder Dozer / Copper Chopper", "engineering", "explosives"],
+      "behavior": "Crews goblin vehicles; part of the first encounter chasing Carl.",
+      "has_ref_image": true,
+      "ref_image": "Goblin__frayedfables.webp",
+      "pipeline": "tripo",
+      "_source": "book",
+      "_gap": true
+    },
+    {
+      "name": "Goblin Bomb Bard",
+      "tier": "elite",
+      "level": 5,
+      "appearance": "Goblin explosives specialist; 'dangerous if it has more than half its fingers.'",
+      "abilities": ["explosives / dynamite throwing"],
+      "behavior": "Front-line demolitions in goblin clan warfare (e.g., the war against the llamas).",
+      "has_ref_image": true,
+      "ref_image": "Goblin_Bomb_Bard_by_Erik_Wilson.jpg",
+      "pipeline": "tripo",
+      "_source": "book"
+    },
+    {
+      "name": "Goblin Shamanka",
+      "tier": "elite",
+      "level": 7,
+      "appearance": "Female goblin shaman marked by heavy facial piercings and a black robe, carrying a wooden staff topped with a carved wooden pineapple.",
+      "abilities": ["Anguish Magic", "goblin spellcasting", "charmable (Donut charmed one)"],
+      "behavior": "Serves as clan second-in-command to the War Chieftain/Warlord. Rory and Lorelai are named shamankas who trade Carl a Copper Chopper for meth and gunpowder.",
+      "has_ref_image": false,
+      "ref_image": null,
+      "pipeline": "tripo",
+      "_source": "wiki+book"
+    },
+    {
+      "name": "Level 2 Rat",
+      "tier": "trash",
+      "level": 2,
+      "appearance": "Common dungeon rat; infests every neighborhood regardless of the local mob.",
+      "abilities": ["Poison Bite", "fast movement"],
+      "behavior": "Floor's 'janitor mobs' — consume the corpses of fallen crawlers. Ubiquitous. (Mordecai's original species is a Rat Hooligan.)",
+      "has_ref_image": true,
+      "ref_image": "Rats_Art_by__frayedfables__Instagram.webp",
+      "pipeline": "prerigged_pack",
+      "_source": "wiki"
+    },
+    {
+      "name": "Scatterer",
+      "tier": "trash",
+      "level": 2,
+      "appearance": "Large cockroach-like creatures. Level 2 and level 4 variants appear; emerge from the Hoarder's mouth in swarms.",
+      "abilities": ["Stomping", "Chittering", "aggressive swarm"],
+      "behavior": "Swarm mob; infest the Hoarder's garbage chamber. Killed by Carl with kicks and Goblin Dynamite. Larger 'Scatterer Brood Guardian' variant carries Sepsis.",
+      "has_ref_image": true,
+      "ref_image": "Scatterer_Art_by__frayedfables__Instagram.webp",
+      "pipeline": "prerigged_pack",
+      "_source": "book",
+      "_note": "Task called these 'cockroaches'; canon term is Scatterer. Related explosive mob 'Rot Sticker' is a separate small black creature that explodes on contact."
+    },
+    {
+      "name": "Rot Sticker",
+      "tier": "trash",
+      "level": null,
+      "appearance": "Small, black-hued creatures common in hallways.",
+      "abilities": ["Take Down", "Explosion on contact"],
+      "behavior": "Explode when touched; similar to Night Frights. Carl/Donut grind through territories full of them.",
+      "has_ref_image": false,
+      "ref_image": null,
+      "pipeline": "procedural",
+      "_source": "book",
+      "_gap": true
+    },
+    {
+      "name": "Green Slime",
+      "tier": "trash",
+      "level": 2,
+      "appearance": "Green gelatinous slime.",
+      "abilities": ["Acidic body/attack"],
+      "behavior": "Defeated by Carl's Damage Reflect ability; killing one earns the 'It burns, dunnit?' achievement.",
+      "has_ref_image": false,
+      "ref_image": null,
+      "pipeline": "procedural",
+      "_source": "book"
+    },
+    {
+      "name": "Chilly Goat",
+      "tier": "trash",
+      "level": null,
+      "appearance": "White, horned goats with mouths full of fangs.",
+      "abilities": ["likely an ice attack (analogous to Bad Llama's spit — canon speculation, unconfirmed)"],
+      "behavior": "Neighborhood mob. Carl and Donut find a group of them slain by crawlers Brandon An and Chris Andrews.",
+      "has_ref_image": false,
+      "ref_image": null,
+      "pipeline": "procedural",
+      "_source": "wiki",
+      "_gap": true
+    },
+    {
+      "name": "Bad Llama",
+      "tier": "trash",
+      "level": 3,
+      "appearance": "Horse-sized, tan fur, giant yellow buckteeth. A throat pouch spits red baseball-sized gobs of scorching lava-spit (glows red before firing; rupturing the pouch mid-charge burns and kills the llama). Spit smells of sulfur.",
+      "abilities": ["Lava Spit", "Septic Debuff"],
+      "behavior": "'It's a llama, but it's bad' — trailer-park thug energy. May trade goods for good stuff. Locked in a meth war with the goblins. Killable with bare hands. Drops poor llama skin, uncooked llama steaks x2, trailer-park-grade meth x2.",
+      "has_ref_image": true,
+      "ref_image": "Bad_Llama_by_Erik_Wilson.png",
+      "pipeline": "tripo",
+      "_source": "wiki"
+    },
+    {
+      "name": "Troglodyte Pygmy",
+      "tier": "trash",
+      "level": 2,
+      "appearance": "Small lizard-like creatures armed with clubs.",
+      "abilities": ["Fast", "Venomous"],
+      "behavior": "Basic troglodyte-neighborhood mob (the Juicer's turf). Carl/Donut grind these before the boss.",
+      "has_ref_image": true,
+      "ref_image": "Troglodyte_Art_by__frayedfables__Instagram.webp",
+      "pipeline": "prerigged_pack",
+      "_source": "book"
+    },
+    {
+      "name": "Troglodyte Basher",
+      "tier": "trash",
+      "level": 3,
+      "appearance": "Lizard-like, roughly twice the size of a pygmy.",
+      "abilities": ["Physical melee", "Weak to Confusing Fog"],
+      "behavior": "No special abilities; defeated by direct attacks. Troglodyte-neighborhood mob.",
+      "has_ref_image": true,
+      "ref_image": "Troglodyte_Art_by__frayedfables__Instagram.webp",
+      "pipeline": "prerigged_pack",
+      "_source": "book"
+    },
+    {
+      "name": "Troglodyte Virtuoso",
+      "tier": "elite",
+      "level": 4,
+      "appearance": "Larger troglodyte able to extend a ~15-foot tongue.",
+      "abilities": ["Poison tongue attack (15ft reach)", "Weak to Confusing Fog"],
+      "behavior": "Ranged poison harasser in the troglodyte neighborhood; defeated by direct attacks.",
+      "has_ref_image": true,
+      "ref_image": "Troglodyte_Art_by__frayedfables__Instagram.webp",
+      "pipeline": "prerigged_pack",
+      "_source": "book"
+    },
+    {
+      "name": "Axebeak",
+      "tier": "trash",
+      "level": 2,
+      "appearance": "Large flightless bird mob (level 2-5), found in the southeast quadrant.",
+      "abilities": ["Melee beak/claw attacks"],
+      "behavior": "Quadrant-specific mob.",
+      "has_ref_image": false,
+      "ref_image": null,
+      "pipeline": "procedural",
+      "_source": "book"
+    },
+    {
+      "name": "Kobold Rider",
+      "tier": "elite",
+      "level": 5,
+      "appearance": "Chihuahua-sized, upright bipedal canines in spiked metal caps and beer-tab chainmail; ride Danger Dingoes and wield long feathered spears like lances.",
+      "abilities": ["Ranged spear/lance attack", "Mounted combat"],
+      "behavior": "Fearless, intelligent pack fighters; bite first, ask questions later.",
+      "has_ref_image": false,
+      "ref_image": null,
+      "pipeline": "tripo",
+      "_source": "wiki",
+      "_note": "CONFLICT: wiki places Kobolds & Danger Dingoes on the SECOND Floor (Book 1 Ch 41), not Floor 1. Earlier Floor-1 research listed them; retained here for continuity but flagged as Floor-2 per wiki."
+    },
+    {
+      "name": "Danger Dingo",
+      "tier": "trash",
+      "level": 5,
+      "appearance": "Mastiff-sized (~27.5in, 120-230lbs) canine with absurdly long prehistoric-looking fangs; face fur resembles heavy-metal corpse paint.",
+      "abilities": ["Bite (oversized fangs)", "fast charge"],
+      "behavior": "Ridden by Kobold Riders. Drops Poor Dingo Pelts and a few gold coins.",
+      "has_ref_image": true,
+      "ref_image": "Danger_Dingo_by_Erik_Wilson.png",
+      "pipeline": "tripo",
+      "_source": "wiki",
+      "_note": "CONFLICT: wiki lists Danger Dingo as a SECOND Floor mob (drops gold, which Floor 1 mobs do not). Retained per earlier research but flagged."
+    },
+    {
+      "name": "Goblin Murder Dozer",
+      "tier": "elite",
+      "level": null,
+      "appearance": "Large steam-powered goblin war machine (coal/water permacube-powered), crewed by goblin engineers.",
+      "abilities": ["Crushing charge", "boiler-breach explosion when destroyed"],
+      "behavior": "Chases crawlers down the arteries — the first major threat Carl faces. He escapes by causing a boiler breach.",
+      "has_ref_image": true,
+      "ref_image": "Murder_Dozer_by_OutFold.jpg",
+      "pipeline": "procedural",
+      "_source": "wiki"
+    }
+  ],
+
+  "npcs": [
+    {
+      "name": "Mordecai",
+      "role": "guide",
+      "appearance": "A Changeling (originally Skyfowl from a Borant-mined planet) who shifts form; presents on Floor 1 as a Rat Hooligan. Level 50 non-combatant NPC. Aliases Morty / Uncle Morty. Talons; quirky Canadian accent; obsessed with alchemy and potion crafting.",
+      "has_ref_image": true,
+      "ref_image": "Canadian_Mordecai_by_OutFold.jpg"
+    },
+    {
+      "name": "Tally",
+      "role": "caretaker",
+      "appearance": "A Bopca protector — stout, green-tinted, hairy dwarfish alien that smells faintly of wet moss (book describes furry/gorilla-like). Non-combatant safe-room caretaker; cooks food and can move between floors. Cynical, experienced, critical of the show.",
+      "has_ref_image": true,
+      "ref_image": "Tally_by_Eric_Wilson.jpg"
+    },
+    {
+      "name": "Odette",
+      "role": "host",
+      "appearance": "Host of 'Dungeon Crawler After Hours with Odette' (first appears Book 1 Ch 28). ~60yo non-terrestrial human, missing both legs below the stomach; wears a praying-mantis helmet, prosthetic breast armor, long fake nails, and a legendary attachment belt with crab-body attachments. Cynical, guilt-ridden, manipulative; loyal to Mordecai.",
+      "has_ref_image": true,
+      "ref_image": "Odette_by_Meldinar.jpeg"
+    },
+    {
+      "name": "Sebastian",
+      "role": "caretaker",
+      "appearance": "A second Floor-1 Bopca protector NPC staffing a safe room (listed alongside Tally).",
+      "has_ref_image": false,
+      "ref_image": null
+    }
+  ],
+
+  "bosses": [
+    {
+      "name": "The Hoarder",
+      "tier": "neighborhood",
+      "level": 7,
+      "appearance": "A ~15ft (4.5m) tall, enormously obese human-ish woman (~35yo) with matted black hair, open sores/scabs, a single tooth. Wears a filthy ripped t-shirt (no bra) and tight blue PINK sweatpants. Constantly coughs up Scatterers, each heave sounding like twenty people vomiting at once.",
+      "mechanics": "Fought in a round ~1500 sq ft garbage chamber; summons/vomits waves of level 1-2 Scatterers. Killing her stops the swarm (roaches drop dead) and ends the neighborhood spawns. First appears Book 1 Ch 11. Status: Deceased.",
+      "has_ref_image": true,
+      "ref_image": "Hoarder_by_John_Rubio.jpg",
+      "_source": "wiki"
+    },
+    {
+      "name": "The Juicer",
+      "tier": "neighborhood",
+      "level": 9,
+      "appearance": "Troglodyte/human monstrosity, ~6'6\", scaly body and tail, heavily muscled (steroid-enhanced). Highest stat: Strength. Rage-fueled gym-rat parody.",
+      "mechanics": "Boss room disguised as a fitness center; hurls manhole-cover-sized free weights that burst into flame. Generally one main attack (per Floor-1 boss design). First appears Book 1 Ch 24. Defeated by Carl and Donut. Status: Deceased.",
+      "has_ref_image": true,
+      "ref_image": "Juicer_by_Erik_Wilson.png",
+      "_source": "wiki"
+    },
+    {
+      "name": "Tuskling Dominatrix",
+      "tier": "neighborhood",
+      "level": 8,
+      "appearance": "Tuxedo-wearing Tuskling (orcish Syndicate parody) boss.",
+      "mechanics": "Crushing attacks. Defeated by Brandon (with Carl/Donut, Imani, Yolanda; no assist from Agatha).",
+      "has_ref_image": true,
+      "ref_image": "Tuskling_Dominatrix_by_Erik_Wilson.png",
+      "_source": "book"
+    },
+    {
+      "name": "Ball of Swine",
+      "tier": "borough",
+      "level": 15,
+      "appearance": "Alias 'Porkchop Express.' A massive rolling sphere formed of 30+ Tuskling knights and their consorts fused by ancient battle magic — a political parody of the orcish Syndicate Tusklings. First appears Book 1 Ch 21.",
+      "mechanics": "Nigh-unstoppable rolling crush formation. Defeated near the floor's end by Carl, Donut, Brandon Andrews, Chris Andrews, Imani, and Yolanda Martinez (no assist from Agatha) using Carl's explosives + dungeon architecture as a trap. Status: Deceased.",
+      "has_ref_image": true,
+      "ref_image": "Ball_of_Swine_Official_KS.jpg",
+      "_source": "wiki"
+    },
+    {
+      "name": "Goblin Chieftain",
+      "tier": "neighborhood",
+      "level": null,
+      "appearance": "War Chieftain leading a goblin clan (Shamankas/Shamans as second-in-command). Basic goblin traits at boss scale.",
+      "mechanics": "Explosive Vulnerability — Carl and Donut set up an explosive trap (after acquiring a Goblin Copper Chopper) to defeat him. Target of the clan-war storyline against the Bad Llamas.",
+      "has_ref_image": true,
+      "ref_image": "Goblin_Chieftan_by_OutFold.jpg",
+      "_source": "book",
+      "_gap": true,
+      "_note": "Level not stated in canon (Floor-1 neighborhood bosses generally 7-9)."
+    },
+    {
+      "name": "Yeti Borough Boss",
+      "tier": "borough",
+      "level": null,
+      "appearance": "A yeti-type Borough Boss.",
+      "mechanics": "High Strength / boss abilities. Killed by Lucia Mar and her dogs (she appears on Odette's show afterward). Not fought by Carl/Donut.",
+      "has_ref_image": false,
+      "ref_image": null,
+      "_source": "book",
+      "_gap": true
+    }
+  ],
+
+  "items": [
+    {
+      "name": "Legendary Pet Box",
+      "category": "box",
+      "rarity": "legendary",
+      "effect": "Loot box containing rare pet-related rewards (yields Enhanced Pet Biscuits). Awarded via the Trailblazing Crazy Cat Lady Achievement — Carl gets it for being first to enter with a cat, and it triggers Donut's transformation.",
+      "_source": "wiki+book"
+    },
+    {
+      "name": "Bronze Pet Box",
+      "category": "box",
+      "rarity": "bronze",
+      "effect": "Loot box of pet-related rewards; reward for the Crazy Cat Lady Achievement (entering the dungeon accompanied by a cat).",
+      "_source": "wiki"
+    },
+    {
+      "name": "Enhanced Pet Biscuit",
+      "category": "consumable",
+      "rarity": "legendary",
+      "effect": "A small hard-but-crumbly brown cat-treat-like pellet with 100+ possible random effects (about half good, half neutral-to-disastrous). Sourced from the Legendary Pet Box; the item that transforms Princess Donut into a sapient crawler.",
+      "_source": "wiki"
+    },
+    {
+      "name": "Enchanted Crown of the Sepsis Whore",
+      "category": "equipment",
+      "rarity": "legendary",
+      "effect": "Tiara (Head slot), keywords Fleeting/Unique. +5 Intelligence, +5 Good First Impression skill, +15% chance to inflict Sepsis debuff with any attack; places the wearer in the royal line of succession for the Blood Sultanate on the ninth floor. Sourced from a Quadruped Box. Donut's signature early item ('It's purple. Purple is my color.').",
+      "_source": "wiki",
+      "_note": "Wiki source = Quadruped Box; book effect text matches. Wiki title includes 'Enchanted'."
+    },
+    {
+      "name": "Goblin Dynamite",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "effect": "Extremely volatile red-stick explosive made by goblins ('funpowder'); can detonate from loud noise or mishandling. Sourced from Goblins / Goblin Box. Carl uses it to clear the Hoarder's Scatterer nest.",
+      "_source": "wiki+book"
+    },
+    {
+      "name": "Neighborhood Map",
+      "category": "quest",
+      "rarity": "uncommon",
+      "effect": "Persistent-loot map dropped by every Neighborhood Boss; reveals the local area (e.g., the Ochre Line). Any crawler can pick it up from the boss corpse. Carl/Donut loot one and consult Mordecai about boss tiers.",
+      "_source": "wiki+book"
+    },
+    {
+      "name": "Healing Potion",
+      "category": "consumable",
+      "rarity": "common",
+      "effect": "Restores health. Standard Healing Potion increases health by at least 50% but does not cure poison; Good/Fine/Gold-Standard tiers heal progressively more grievous injuries.",
+      "_source": "book"
+    },
+    {
+      "name": "Mana Potion",
+      "category": "consumable",
+      "rarity": "common",
+      "effect": "Restores mana for spellcasting.",
+      "_source": "book"
+    },
+    {
+      "name": "Experience Cookie",
+      "category": "consumable",
+      "rarity": "common",
+      "effect": "+10 (approx.) experience points. Handed out once per day by smaller unstaffed safe rooms.",
+      "_source": "wiki+book"
+    },
+    {
+      "name": "Torch",
+      "category": "tool",
+      "rarity": "common",
+      "effect": "Illuminates the environment and can light fires. Common low-tier Loot Box contents on Floor 1 (alongside bandages); no gold drops until Floor 2.",
+      "_source": "wiki+book"
+    },
+    {
+      "name": "Bandages",
+      "category": "consumable",
+      "rarity": "common",
+      "effect": "Basic healing/first-aid; common low-tier Loot Box content on the First Floor.",
+      "_source": "wiki"
+    },
+    {
+      "name": "Goblin Copper Chopper",
+      "category": "tool",
+      "rarity": "uncommon",
+      "effect": "Steam-powered goblin vehicle/machine (coal-water permacube powered). Carl acquires one from goblin shamankas Rory and Lorelai in exchange for meth and gunpowder, then uses it to raid the Goblin Chieftain.",
+      "_source": "wiki+book",
+      "_note": "Rarity not explicitly stated in canon; set uncommon by class analogy.",
+      "_gap": true
+    },
+    {
+      "name": "+1 DEX Candy",
+      "category": "consumable",
+      "rarity": "common",
+      "effect": "Once-per-day safe-room reward granting +1 Dexterity.",
+      "_source": "wiki"
+    },
+    {
+      "name": "Silver / Platinum Boss Box",
+      "category": "box",
+      "rarity": "rare",
+      "effect": "Boss Boxes drop to crawlers who land the kill: Bronze for Neighborhood, Silver for Borough. The first group to defeat a Borough Boss also receives Platinum Weapon Boxes in addition to the Silver Boss Box.",
+      "_source": "wiki"
+    }
+  ],
+
+  "story_beats": [
+    {"seq": 1, "event": "Apocalypse onset: Earth's surface freezes; the World Dungeon opens. Carl chases his ex-girlfriend's cat Donut outside in only a bathrobe/boxers and gets caught in the event.", "location": "Earth surface", "characters": ["Carl", "Donut"]},
+    {"seq": 2, "event": "Carl and Donut descend the ornate wrought-iron staircase into the glowing warmth of the First Floor, narrowly escaping the freezing surface.", "location": "Dungeon Entrance / staircase", "characters": ["Carl", "Donut"]},
+    {"seq": 3, "event": "Immediately attacked by goblins; a Goblin Murder Dozer and its crew chase them through the arteries.", "location": "Main artery", "characters": ["Carl", "Donut", "Goblin", "Goblin Engineer"]},
+    {"seq": 4, "event": "Carl defeats a goblin in hand-to-hand combat and escapes the Murder Dozer by causing a boiler-breach explosion.", "location": "Main artery", "characters": ["Carl", "Goblin"]},
+    {"seq": 5, "event": "Carl finds a Tutorial Guild but Mordecai refuses him entry until the goblins are dealt with.", "location": "Tutorial Guild Hall", "characters": ["Carl", "Mordecai", "Goblin"]},
+    {"seq": 6, "event": "Inside the guild, Mordecai (a Changeling / Rat Hooligan game guide) explains the Dungeon's reality and his role.", "location": "Tutorial Guild Hall", "characters": ["Carl", "Mordecai"]},
+    {"seq": 7, "event": "Mordecai runs Carl through the Crawler Menu / HUD tutorial, unlocking full crawler features.", "location": "Tutorial Guild Hall", "characters": ["Carl", "Mordecai"]},
+    {"seq": 8, "event": "Dungeon sealing: Cascadia makes the introductory announcement (~13M entered, already under 10M); Floor-2 entrances won't open for ~30 hours.", "location": "Floor-wide broadcast", "characters": ["Cascadia", "Carl", "Mordecai"]},
+    {"seq": 9, "event": "Carl earns the Trailblazing Crazy Cat Lady Achievement and receives a Legendary Pet Box; opening it feeds Donut an Enhanced Pet Biscuit, transforming her into a blob then into sapient crawler Princess Donut.", "location": "Tutorial Guild Hall", "characters": ["Carl", "Donut", "Mordecai"]},
+    {"seq": 10, "event": "Donut becomes a crawler and receives a legendary item (the Enchanted Crown of the Sepsis Whore).", "location": "Tutorial Guild Hall", "characters": ["Carl", "Princess Donut", "Mordecai"]},
+    {"seq": 11, "event": "Carl and Donut defeat a level 3 Bad Llama.", "location": "Bad Llama territory", "characters": ["Carl", "Donut", "Bad Llama"]},
+    {"seq": 12, "event": "They discover the network of portal-bathrooms and random Earth rooms (and their gore/suction hazards).", "location": "Restrooms / corridors", "characters": ["Carl", "Donut"]},
+    {"seq": 13, "event": "They find a safe room and rest; brief tension splits them, then they reconcile.", "location": "Safe Room", "characters": ["Carl", "Donut"]},
+    {"seq": 14, "event": "In a staffed safe room they meet Tally the Bopca caretaker and plan to clear a nearby Scatterer nest.", "location": "Safe Room / diner", "characters": ["Carl", "Donut", "Tally"]},
+    {"seq": 15, "event": "They fight through the Hoarder's neighborhood; Carl uses Goblin Dynamite to clear the Scatterer-filled garbage chamber and defeats the Hoarder (level 7 neighborhood boss).", "location": "Hoarder's Boss Chamber", "characters": ["Carl", "Donut", "The Hoarder", "Scatterer"]},
+    {"seq": 16, "event": "They loot a Neighborhood Map from a boss corpse and consult Mordecai about boss tiers (neighborhood/borough/city) and Boss Boxes.", "location": "Corridor / guild", "characters": ["Carl", "Donut", "Mordecai"]},
+    {"seq": 17, "event": "Premiere of 'Dungeon Crawler World: Earth' airs on safe-room screens.", "location": "Safe Room", "characters": ["Carl", "Donut", "Tally"]},
+    {"seq": 18, "event": "They defeat a Green Slime with Carl's Damage Reflect, earning the 'It burns, dunnit?' achievement.", "location": "Slime territory", "characters": ["Carl", "Donut", "Green Slime"]},
+    {"seq": 19, "event": "They negotiate with goblin shamankas Rory and Lorelai, trading meth and gunpowder for a Goblin Copper Chopper.", "location": "Goblin encampment", "characters": ["Carl", "Donut", "Rory", "Lorelai"]},
+    {"seq": 20, "event": "Goblins launch their meth-war against the Bad Llamas; Carl prepares to raid the Goblin Chieftain.", "location": "Goblin territory", "characters": ["Donut", "Rory", "Goblin Bomb Bard"]},
+    {"seq": 21, "event": "Carl and Donut set an explosive trap and defeat the Goblin Chieftain (exploiting his explosive vulnerability).", "location": "Goblin Chieftain's lair", "characters": ["Carl", "Donut", "Goblin Chieftain"]},
+    {"seq": 22, "event": "They find a group of Chilly Goats slain by crawlers Brandon An and Chris Andrews, and encounter graffiti warning of a spiral and a boss.", "location": "Corridor", "characters": ["Carl", "Donut"]},
+    {"seq": 23, "event": "Frank Q and Maggie My ambush Carl and Donut in a safe room.", "location": "Safe Room", "characters": ["Carl", "Donut", "Frank Q", "Maggie My"]},
+    {"seq": 24, "event": "They grind troglodytes (pygmies, bashers, virtuosos) and approach a boss room marked as a fitness center.", "location": "Troglodyte neighborhood", "characters": ["Carl", "Donut", "Troglodyte Pygmy"]},
+    {"seq": 25, "event": "Carl and Donut defeat the Juicer (level 9 neighborhood boss) and receive loot boxes; Mordecai gives combat analysis.", "location": "Fitness-center boss room", "characters": ["Carl", "Donut", "The Juicer", "Mordecai"]},
+    {"seq": 26, "event": "With Brandon's Meadow Lark retirement-home survivors (Imani, Yolanda, Chris, Agatha), the group defeats the Tuskling Dominatrix (level 8).", "location": "Tuskling neighborhood", "characters": ["Carl", "Donut", "Brandon", "Imani", "Yolanda", "Agatha"]},
+    {"seq": 27, "event": "Near the timer's end, the combined group traps and defeats the rolling Borough Boss 'Ball of Swine' (level 15) using Carl's explosives and the dungeon architecture; Agatha goes missing/presumed dead.", "location": "Borough Boss chamber / artery", "characters": ["Carl", "Donut", "Brandon Andrews", "Chris Andrews", "Imani", "Yolanda Martinez"]},
+    {"seq": 28, "event": "Elsewhere, Lucia Mar and her dogs kill a Yeti Borough Boss and appear on Odette's after-hours show.", "location": "Another borough", "characters": ["Lucia Mar", "Odette"]},
+    {"seq": 29, "event": "Brandon and Carl arrange to send the Meadow Lark shelter residents down to the Third Floor early.", "location": "Safe Room", "characters": ["Brandon", "Carl"]},
+    {"seq": 30, "event": "Descent: the group safely takes one of the 75,000 stairwells down to the Second Floor before the First Floor collapses.", "location": "Stairwell", "characters": ["Carl", "Donut", "Brandon"]}
+  ]
+}

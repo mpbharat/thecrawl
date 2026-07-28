@@ -1,0 +1,11 @@
+{
+  "_comment": "Carl combat barks — Ian Lampert recordings from Super Dialogue Audio Pack v1 (Dillon Becker, CC BY 4.0 — see CREDITS.md). Loudnorm -16 LUFS, aac 96k. Pools are interchangeable takes: pick random, avoid repeating the last-played index. RectoR doctrine 2026-07-23: barks = Ian, scripted dialogue = designed Carl voice.",
+  "character": "carl",
+  "pools": {
+    "hurt":      { "trigger": "carl takes damage",                  "files": ["carl_hurt_01","carl_hurt_02","carl_hurt_03","carl_hurt_04","carl_hurt_05","carl_hurt_06","carl_hurt_07","carl_hurt_08","carl_hurt_09","carl_hurt_10"], "chance": 0.6 },
+    "death":     { "trigger": "carl faints (0 HP)",                 "files": ["carl_death_01","carl_death_02","carl_death_03","carl_death_04","carl_death_05","carl_death_06","carl_death_07","carl_death_08","carl_death_09","carl_death_10"], "chance": 1.0 },
+    "effort":    { "trigger": "melee swing / powerful strike windup","files": ["carl_effort_01","carl_effort_02","carl_effort_03","carl_effort_04","carl_effort_05","carl_effort_06","carl_effort_07","carl_effort_08","carl_effort_09","carl_effort_10"], "chance": 0.5 },
+    "battlecry": { "trigger": "skill use / boss engage / spree",    "files": ["carl_battlecry_01","carl_battlecry_02","carl_battlecry_03","carl_battlecry_04","carl_battlecry_05","carl_battlecry_06","carl_battlecry_07","carl_battlecry_08","carl_battlecry_09","carl_battlecry_10"], "chance": 0.35 },
+    "confirm":   { "trigger": "loot pickup / quest accept",         "files": ["carl_confirm_01","carl_confirm_02","carl_confirm_03","carl_confirm_04","carl_confirm_05","carl_confirm_06","carl_confirm_07","carl_confirm_08","carl_confirm_09","carl_confirm_10"], "chance": 0.4 }
+  }
+}
