@@ -10,7 +10,11 @@ Grab the cat. Get to the stairs. Try to make it entertaining.
 
 ---
 
-## ▸ Play it
+## ▸ Play it now
+
+**▶ [bharatsankar.com/DCC](https://bharatsankar.com/DCC/)** — playable in your browser, nothing to install.
+
+## ▸ Run it locally
 
 No build step, no dependencies — it's a static site.
 
