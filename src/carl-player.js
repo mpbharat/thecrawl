@@ -18,6 +18,7 @@ import { introSequence } from './sequences/intro.js';
 import { startAct1Audio } from './sequences/act1-audio.js';
 import { createDonutCompanion } from './donut-companion.js';
 import { createMordecai } from './mordecai-npc.js';
+import { createDozer } from './dozer.js';
 
 // ---------------------------------------------------------------------------
 // Carl animated scene — idle/run/punch/throw state machine, WASD movement,
@@ -109,6 +110,7 @@ export function startCarlScene(canvas) {
   let mordecai = null; // guild NPC (talk with F when near)
   let chatBusy = false;
   let parleyDone = false; // first-goblin conversation beat (once per run)
+  let dozer = null; // Act 2 set piece — armed after the scout fight
   const sandbox = new URLSearchParams(location.search).get('sandbox') === '1';
   (sandbox ? buildFloor1(app) : buildSlice(app)).then((fd) => {
     floorData = fd;
@@ -147,6 +149,9 @@ export function startCarlScene(canvas) {
     if (!sandbox) act1Audio = startAct1Audio({ system, audio, anchor, dialogue, combat, achievements });
     // Mobs hold their aggro until the first-encounter parley beat has played
     if (!sandbox) combat.setAggroHeld(true);
+    // THE MURDER DOZER (Act 2 set piece, slice only) — armed, waits for the
+    // scout fight to clear; caught = the regular faint path, then it re-arms.
+    if (!sandbox) dozer = createDozer(app, { anchor, audio, system, dialogue, getFloor: () => floorData, onCatch: () => faint() });
   });
 
   // -- Carl anchor: camera follows this; movement drives this position
@@ -662,7 +667,7 @@ export function startCarlScene(canvas) {
   // cuts the current line, which shredded the opening into parallel chaos
   // (RectoR 2026-07-29). Deferred, not dropped: seen-flags stay unset while
   // gated, so the same trigger fires normally once the stage is free.
-  const stageBusy = () => isPlaying() ||
+  const stageBusy = () => isPlaying() || dialogue.isOpen() ||
     (typeof window !== 'undefined' && window.__act1 && !window.__act1.flowDone);
 
   // ---------------------------------------------------------------------------
@@ -670,6 +675,7 @@ export function startCarlScene(canvas) {
   // ---------------------------------------------------------------------------
   app.on('update', (dt) => {
     if (donut) donut.update(dt); // companion heels Carl independently of his state
+    if (dozer) dozer.update(Math.min(dt, 0.05)); // the freight train keeps rolling
     combat.update(dt); // enemies update independently of Carl
     if (!carlEntity) return;
     if (fainting) return; // frozen during the faint → respawn sequence
@@ -850,15 +856,25 @@ export function startCarlScene(canvas) {
 
     // First-encounter parley trigger: nearest living scout within earshot,
     // stage free, no other conversation running (once per run).
-    if (!sandbox && !parleyDone && !chatBusy && floorData && !stageBusy() && !dialogue.isOpen()) {
+    if (!sandbox && !parleyDone && !chatBusy && floorData && !isPlaying() && !dialogue.isOpen()) {
       for (const en of combat.enemies) {
         if (!en.alive || en.boss) continue;
         if (Math.hypot(en.x - _pos.x, en.z - _pos.z) < 8) {
           parleyDone = true;
+          // a fight in your face outranks the broadcast: cut the Act-1
+          // conductor mid-line if it's still going (RectoR 2026-07-29)
+          if (act1Audio && window.__act1 && !window.__act1.flowDone) act1Audio.interrupt();
           runGoblinParley();
           break;
         }
       }
+    }
+
+    // Dozer reveal: the scout fight is over, Carl is catching his breath in
+    // the arena — then the sound: engine, metal on stone, getting louder.
+    if (dozer && dozer.isArmed() && dozer.isReady() && parleyDone && !chatBusy &&
+        !stageBusy() && combat.liveCount() === 0 && _pos.z > -16) {
+      dozer.trigger();
     }
 
     // Act-beat zone cards (slice map): once per zone, Carl's read then the card.

@@ -16,6 +16,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function startAct1Audio({ system, audio, anchor, dialogue, combat, achievements }) {
   let started = false;
+  let aborted = false;   // interrupt(): world events (first-goblin parley) outrank the broadcast
 
   // THE ONE CONDUCTOR (RectoR 2026-07-29). Every Act-1 card and voice line is
   // in THIS chain, each step awaited — nothing plays in parallel. intro.js no
@@ -29,6 +30,7 @@ export function startAct1Audio({ system, audio, anchor, dialogue, combat, achiev
     await audio.voice('ann_flooropen');
     await wait(700);
 
+    if (aborted) return;
     // 2. The System's greeting + Carl's inner voice (moved from intro.js so
     //    they can't overlap the announcer)
     system.notify({ type: 'system', title: 'Welcome, Crawler!', body: 'Say hello to Floor One. It has been SO looking forward to meeting you.' });
@@ -36,11 +38,13 @@ export function startAct1Audio({ system, audio, anchor, dialogue, combat, achiev
     system.carl('Warm. Bright. Deep underground. Every single part of that math was wrong.');
     await wait(2400);
 
+    if (aborted) return;
     // 3. Movement legalese (FINAL take)
     system.message('Moving is simple: pick a destination and go. Borant is not liable for destinations picked poorly.', 'Interface: Movement');
     await audio.voice('vo_a1_sys_movement');
     await wait(1000);
 
+    if (aborted) return;
     // Legacy Act-1 unlocks: STATE ONLY (silent) — their jokes are retold by
     // the VO barrage below; playing both sets was a duplicate cacophony.
     if (achievements) {
@@ -48,6 +52,7 @@ export function startAct1Audio({ system, audio, anchor, dialogue, combat, achiev
         .forEach((id) => achievements.unlock(id, { silent: true }));
     }
 
+    if (aborted) return;
     // Achievement barrage — 1.25s comic spacing between card+line pairs.
     // (System achievement register; PLACEHOLDER audio, stable ids.)
     const barrage = [
@@ -56,16 +61,19 @@ export function startAct1Audio({ system, audio, anchor, dialogue, combat, achiev
       ['No Pants, No Problem', 'Reward: our respect. Redeemable nowhere.', 'vo_a1_sys_ach_pants'],
     ];
     for (const [title, body, vo] of barrage) {
+      if (aborted) return;
       system.achievement(title, body);
       await audio.voice(vo);
       await wait(1250);
     }
 
+    if (aborted) return;
     // Interface active (PLACEHOLDER audio, stable id)
     system.message('Your interface is now active. Most crawlers figure out the menus in a day. The others make wonderful television.', 'Interface Active');
     await audio.voice('vo_a1_sys_interface');
     await wait(1500);
 
+    if (aborted) return;
     // Carl reacts to the collapse timer (FINAL take) — ambient portrait chip
     if (dialogue) {
       dialogue.chip('carl', 'Five days?! The whole floor eats itself in five days. ...Fantastic.',
@@ -76,6 +84,7 @@ export function startAct1Audio({ system, audio, anchor, dialogue, combat, achiev
       await audio.voice('vo_a1_carl_fivedays');
     }
 
+    if (aborted) return;
     // Closing cards (moved from intro.js — same conductor, same chain)
     system.warning('Survival Forecast', 'Our analysts give you three days. The optimists give you four. The audience is betting on two.');
     await wait(3000);
@@ -127,5 +136,15 @@ export function startAct1Audio({ system, audio, anchor, dialogue, combat, achiev
     });
     startAmbience();
   }
-  return { begin };
+  return {
+    begin,
+    /** World preemption: stop the remaining flow now (current VO line cut),
+     *  free the ambient-narration gate. Idempotent. */
+    interrupt() {
+      if (aborted) return;
+      aborted = true;
+      if (audio && audio.stopVoice) audio.stopVoice();
+      if (typeof window !== 'undefined' && window.__act1) window.__act1.flowDone = true;
+    },
+  };
 }
