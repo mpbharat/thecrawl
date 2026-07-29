@@ -139,7 +139,7 @@ const ZONE_CARDS = [
   { zone: 'thin', title: 'Totally Safe', body: 'This corridor is absolutely safe. A sign nearby says so.' },
   { zone: 'legb', carl: 'Tighter in here. The pipes are sweating steam. Keep moving.' },
   { zone: 'final', carl: "Light under a door up ahead. That's either salvation or a very good trap." },
-  { zone: 'guild', title: 'ACT 3 — Da Tutorial Guild', body: 'The real one. Mind the innkeeper.',
+  { zone: 'guild', title: 'ACT 3 — Da Tutorial Guild', body: 'The real one. Mind the innkeeper.', vo: 'vo_a3_sys_safezone',
     carl: 'Centuries of hoarded junk and a chandelier. Whoever lives here raided every living room on Earth.' },
 ];
 
