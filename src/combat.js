@@ -31,6 +31,7 @@ const CLIPS = {
 export function initCombat(app, camera, { onKill, onHitCarl } = {}) {
   const root = app.root;
   const enemies = [];
+  let aggroHeld = false; // parley hold (see setAggroHeld)
   let walls = [];              // wall AABBs for enemy pathing + line of sight
   let carlPosFn = null;        // () => Carl's world position
   const projectiles = []; // thrown Jug O'Booms in flight
@@ -394,8 +395,10 @@ export function initCombat(app, camera, { onKill, onHitCarl } = {}) {
         if (en.atkCd > 0) en.atkCd -= dt;
         if (en.jumpCd > 0) en.jumpCd -= dt;
 
-        // aggro check (throttled LOS)
-        if (!en.aggroed) {
+        // aggro check (throttled LOS). While a parley holds the stage (first
+        // goblin conversation beat), regular mobs stay unaggroed — being hit
+        // still wakes them via the damage path (RectoR 2026-07-29).
+        if (!en.aggroed && !(aggroHeld && !en.boss)) {
           en.losT -= dt;
           if (dist < en.aggroR && en.losT <= 0) {
             en.losT = 0.25;
@@ -503,6 +506,9 @@ export function initCombat(app, camera, { onKill, onHitCarl } = {}) {
 
   return {
     spawn, spawnBoss, damageAt, throwBomb, update, enemies, finishableAt, finish,
+    /** Parley hold: while true, regular mobs never self-aggro (boss + damage
+     *  paths unaffected). Used for the first-goblin conversation beat. */
+    setAggroHeld: (v) => { aggroHeld = !!v; },
     setWalls: (w) => { walls = w || []; },
     setCarl: (fn) => { carlPosFn = fn; },
     liveCount: () => enemies.filter((e) => e.alive).length,

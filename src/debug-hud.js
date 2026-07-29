@@ -59,34 +59,38 @@ export function startDebugHud(app, { target, camera, bounds = 14, getState } = {
     const expected = 4 * dt; // ~run speed ceiling
     if (step > expected * 2.5 && step > 0.1) { jumpCount++; maxStep = Math.max(maxStep, step); }
 
-    // --- world gizmos ---
-    const y = 0.03;
-    // bounds box on the ground
-    const b = bounds;
-    const corners = [[-b,-b],[b,-b],[b,b],[-b,b]];
-    for (let i = 0; i < 4; i++) {
-      const a = corners[i], c = corners[(i + 1) % 4];
-      app.drawLine(new pc.Vec3(a[0], y, a[1]), new pc.Vec3(c[0], y, c[1]), CYAN);
-    }
-    // facing ray (green) — where his body points
-    const yaw = target.getEulerAngles().y * Math.PI / 180;
-    app.drawLine(
-      new pc.Vec3(_cur.x, y, _cur.z),
-      new pc.Vec3(_cur.x + Math.sin(yaw) * 2, y, _cur.z + Math.cos(yaw) * 2),
-      GREEN,
-    );
-    // velocity ray (yellow) — actual movement this frame, scaled up to see it
-    if (step > 1e-4) {
-      const inv = 1 / step;
+    // --- world gizmos (DEV ONLY — gated by the backtick toggle like the text
+    //     panel; these were drawing unconditionally, so the yellow velocity ray
+    //     showed in normal play — RectoR 2026-07-29) ---
+    if (visible) {
+      const y = 0.03;
+      // bounds box on the ground
+      const b = bounds;
+      const corners = [[-b,-b],[b,-b],[b,b],[-b,b]];
+      for (let i = 0; i < 4; i++) {
+        const a = corners[i], c = corners[(i + 1) % 4];
+        app.drawLine(new pc.Vec3(a[0], y, a[1]), new pc.Vec3(c[0], y, c[1]), CYAN);
+      }
+      // facing ray (green) — where his body points
+      const yaw = target.getEulerAngles().y * Math.PI / 180;
       app.drawLine(
-        new pc.Vec3(_cur.x, y + 0.05, _cur.z),
-        new pc.Vec3(_cur.x + (_cur.x - _prev.x) * inv * 2, y + 0.05, _cur.z + (_cur.z - _prev.z) * inv * 2),
-        YELLOW,
+        new pc.Vec3(_cur.x, y, _cur.z),
+        new pc.Vec3(_cur.x + Math.sin(yaw) * 2, y, _cur.z + Math.cos(yaw) * 2),
+        GREEN,
       );
+      // velocity ray (yellow) — actual movement this frame, scaled up to see it
+      if (step > 1e-4) {
+        const inv = 1 / step;
+        app.drawLine(
+          new pc.Vec3(_cur.x, y + 0.05, _cur.z),
+          new pc.Vec3(_cur.x + (_cur.x - _prev.x) * inv * 2, y + 0.05, _cur.z + (_cur.z - _prev.z) * inv * 2),
+          YELLOW,
+        );
+      }
+      // origin cross
+      app.drawLine(new pc.Vec3(-0.5, y, 0), new pc.Vec3(0.5, y, 0), RED);
+      app.drawLine(new pc.Vec3(0, y, -0.5), new pc.Vec3(0, y, 0.5), RED);
     }
-    // origin cross
-    app.drawLine(new pc.Vec3(-0.5, y, 0), new pc.Vec3(0.5, y, 0), RED);
-    app.drawLine(new pc.Vec3(0, y, -0.5), new pc.Vec3(0, y, 0.5), RED);
 
     // --- stream a compact sample to the telemetry collector ---
     tbatch.push({

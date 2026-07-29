@@ -108,6 +108,7 @@ export function startCarlScene(canvas) {
   let donut = null; // Donut companion — spawned once the floor resolves
   let mordecai = null; // guild NPC (talk with F when near)
   let chatBusy = false;
+  let parleyDone = false; // first-goblin conversation beat (once per run)
   const sandbox = new URLSearchParams(location.search).get('sandbox') === '1';
   (sandbox ? buildFloor1(app) : buildSlice(app)).then((fd) => {
     floorData = fd;
@@ -144,6 +145,8 @@ export function startCarlScene(canvas) {
     // screen + Enter (see director ctx `startAct1`), so it never plays under
     // the Act-0 comic.
     if (!sandbox) act1Audio = startAct1Audio({ system, audio, anchor, dialogue, combat, achievements });
+    // Mobs hold their aggro until the first-encounter parley beat has played
+    if (!sandbox) combat.setAggroHeld(true);
   });
 
   // -- Carl anchor: camera follows this; movement drives this position
@@ -627,6 +630,33 @@ export function startCarlScene(canvas) {
     if (carlEntity) applyTexture(carlEntity, texResource);
   });
 
+
+  // --- First goblin encounter: a parley beat before the fight -----------------
+  // The dungeon's mobs are showmen too — the scouts get one exchange in the
+  // Hades dialogue box before they swing (RectoR 2026-07-29). Aggro is held
+  // (combat.setAggroHeld) until this resolves; damage still wakes them early.
+  async function runGoblinParley() {
+    chatBusy = true;
+    try {
+      await dialogue.say('goblin', 'Fresh meat on the floor, lads! And it brought SNACKS!',
+        { vo: 'vo_a2_gob_taunt1', audio });
+      await dialogue.say('carl', "Nobody's eating the cat.",
+        { expr: 'serious', vo: 'vo_a2_carl_nocat', audio });
+      await dialogue.say('goblin', 'Stick him! Stick him quick, before the big lads want a share!',
+        { vo: 'vo_a2_gob_taunt3', audio });
+    } finally {
+      dialogue.hide();
+      chatBusy = false;
+      combat.setAggroHeld(false);
+      // the scouts commit — everyone in earshot joins the opening rush
+      const cp = anchor.getPosition();
+      for (const en of combat.enemies) {
+        if (en.alive && !en.boss && Math.hypot(en.x - cp.x, en.z - cp.z) < 14) en.aggroed = true;
+      }
+      audio.bark('battlecry');
+    }
+  }
+
   // While the Act-0 comic or the Act-1 audio conductor is on stage, ambient
   // narration (room callouts, zone chips) must NOT speak — each voice() call
   // cuts the current line, which shredded the opening into parallel chaos
@@ -813,6 +843,20 @@ export function startCarlScene(canvas) {
             if (rm.type === 'boss') audio.play('stinger_boss', { vol: 0.7, throttle: 500 });
           }
           setSafe(!!(rm && rm.type === 'safe'));
+        }
+      }
+    }
+
+
+    // First-encounter parley trigger: nearest living scout within earshot,
+    // stage free, no other conversation running (once per run).
+    if (!sandbox && !parleyDone && !chatBusy && floorData && !stageBusy() && !dialogue.isOpen()) {
+      for (const en of combat.enemies) {
+        if (!en.alive || en.boss) continue;
+        if (Math.hypot(en.x - _pos.x, en.z - _pos.z) < 8) {
+          parleyDone = true;
+          runGoblinParley();
+          break;
         }
       }
     }
