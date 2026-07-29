@@ -30,7 +30,7 @@ export const ACT0_PANELS = [
     img: 'assets/cine/act0_02.jpg',                 // the city crushed flat — silent impact
     placeholder: 'The city — crushed flat in a single frame.',
     boom: { text: 'SLAM.', at: 0.3, size: 10 },
-    flash: true, sfx: 'explode', sfxVol: 1,
+    flash: true, sfx: 'slam_boom', sfxVol: 1,
     from: { x: 0, y: 0, s: 1.18 }, to: { x: 0, y: 0, s: 1.04 }, dur: 4, hold: 2.8,
   },
   {

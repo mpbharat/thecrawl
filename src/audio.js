@@ -14,6 +14,10 @@ const MANIFEST = {
   skill_blade:   'assets/audio/skill_blade.m4a',
   skill_stomp:   'assets/audio/skill_stomp.m4a',
   explode:       'assets/audio/explode.m4a',
+  slam_boom:     'assets/audio/slam_boom.m4a',          // Act-0 comic SLAM (synthesized bomb, not game-y)
+  dozer_engine:  'assets/audio/dozer_engine_loop.m4a',  // seamless diesel idle loop
+  dozer_horn:    'assets/audio/dozer_horn.m4a',
+  dozer_crush:   'assets/audio/dozer_crush.m4a',
   enemy_death:   'assets/audio/enemy_death.m4a',
   hurt:          'assets/audio/hurt.m4a',
   faint:         'assets/audio/faint.m4a',
