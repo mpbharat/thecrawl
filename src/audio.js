@@ -14,7 +14,9 @@ const MANIFEST = {
   skill_blade:   'assets/audio/skill_blade.m4a',
   skill_stomp:   'assets/audio/skill_stomp.m4a',
   explode:       'assets/audio/explode.m4a',
-  slam_boom:     'assets/audio/slam_boom.m4a',          // Act-0 comic SLAM (synthesized bomb, not game-y)
+  slam_boom:     'assets/audio/slam_boom.m4a',          // synthesized bomb (kept for gameplay use)
+  cine_boom:     'assets/audio/cine_boom.m4a',           // Act-0 comic: RectoR's cinematic boom track (boom at 2.000s)
+  cine_suspense: 'assets/audio/cine_suspense.m4a',       // Act-0 comic: ominous opening bed (clipped, fades out)
   dozer_engine:  'assets/audio/dozer_engine_loop.m4a',  // seamless diesel idle loop
   dozer_horn:    'assets/audio/dozer_horn.m4a',
   dozer_crush:   'assets/audio/dozer_crush.m4a',
@@ -116,6 +118,42 @@ export function initAudio() {
   }
   function stopVoice() { if (voSrc) { try { voSrc.stop(); } catch (_) {} voSrc = null; } duckMusic(false); }
 
+  // --- cinematic music channel (Act-0 comic beds) ----------------------------
+  // playCine(name, {vol, loopStart, loopEnd}) → {stop(fadeSeconds)}.
+  // loopStart/loopEnd (seconds) let a track play its head ONCE (e.g. the boom
+  // at 2.000s) then loop a tail region seamlessly as an ambient bed.
+  const cineBus = ctx.createGain(); cineBus.gain.value = 1.0; cineBus.connect(master);
+  function playCine(name, { vol = 0.85, loopStart = 0, loopEnd = 0 } = {}) {
+    if (ctx.state !== 'running' || !buffers[name]) {
+      console.warn('[audio] playCine BAILED:', name, 'ctx=' + ctx.state, 'buffer=' + !!buffers[name]);
+      return { stop() {} };
+    }
+    console.log('[audio] cine start:', name);
+    const g = ctx.createGain(); g.gain.value = vol; g.connect(cineBus);
+    const src = ctx.createBufferSource(); src.buffer = buffers[name];
+    if (loopEnd > loopStart) { src.loop = true; src.loopStart = loopStart; src.loopEnd = loopEnd; }
+    src.connect(g); src.start();
+    let stopped = false;
+    return {
+      duration: buffers[name].duration,
+      /** Ramp this track's volume (ducking under an overlay, then back). */
+      setVol(v, ramp = 0.3) {
+        const t = ctx.currentTime;
+        g.gain.cancelScheduledValues(t);
+        g.gain.setValueAtTime(g.gain.value, t);
+        g.gain.linearRampToValueAtTime(v, t + ramp);
+      },
+      stop(fade = 0.4) {
+        if (stopped) return; stopped = true;
+        const t = ctx.currentTime;
+        g.gain.cancelScheduledValues(t);
+        g.gain.setValueAtTime(g.gain.value, t);
+        g.gain.linearRampToValueAtTime(0, t + fade);
+        try { src.stop(t + fade + 0.05); } catch (_) {}
+      },
+    };
+  }
+
   // --- combat barks -----------------------------------------------------------
   // Short vocal reactions (Ian Lampert / Super Dialogue Audio Pack, CC BY 4.0).
   // A manifest defines pools of interchangeable takes with a chance gate;
@@ -158,7 +196,7 @@ export function initAudio() {
   }
 
   return {
-    play, playMusic, voice, stopVoice, loadBarks, bark, ready: true, ctx,
+    play, playMusic, playCine, voice, stopVoice, loadBarks, bark, ready: true, ctx,
     setMaster: (v) => { master.gain.value = v; },
     setMusic:  (v) => { musicBus.gain.value = v; },
   };

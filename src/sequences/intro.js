@@ -21,6 +21,8 @@ export const ACT0_PANELS = [
   {
     img: 'assets/cine/act0_01.jpg',                 // snowy street, the last quiet minute
     placeholder: 'A frozen street. 2:13 AM.',
+    bed: 'cine_suspense',                           // the comic's single score (full 85s track)
+    bedOpts: { vol: 0.6 },                          // RectoR: ~85% of previous level
     vo: 'vo_act0_02',
     voSub: 'All I had to do was grab the cat. Grab the cat, get back inside. That was the whole plan.',
     chyron: 'ARCHIVAL FOOTAGE — EARTH · 141 SECONDS BEFORE ACQUISITION',
@@ -30,7 +32,10 @@ export const ACT0_PANELS = [
     img: 'assets/cine/act0_02.jpg',                 // the city crushed flat — silent impact
     placeholder: 'The city — crushed flat in a single frame.',
     boom: { text: 'SLAM.', at: 0.3, size: 10 },
-    flash: true, sfx: 'slam_boom', sfxVol: 1,
+    flash: true,
+    // The boom overlay (2.0s hit) lands as this panel appears; the score ducks
+    // to ~10% under it and swells back to level once the hit has landed.
+    overlay: { name: 'cine_boom', vol: 0.95, duckTo: 0.06, restore: 0.6, restoreRamp: 1.2 },
     from: { x: 0, y: 0, s: 1.18 }, to: { x: 0, y: 0, s: 1.04 }, dur: 4, hold: 2.8,
   },
   {
@@ -101,9 +106,10 @@ function showTitleCard() {
 // --- the sequence ------------------------------------------------------------
 export async function introSequence(d) {
 
-  // ACT 0 — the broadcast cold open
+  // ACT 0 — the broadcast cold open. keepBed: the score survives the comic's
+  // end and rides under the title screen (tension held until Enter).
   await d.fade(1, 0);                       // start on black
-  await d.panels(ACT0_PANELS, { broadcast: true });
+  await d.panels(ACT0_PANELS, { broadcast: true, keepBed: true });
 
   // Fan-game title screen — HOLD here until the player presses Enter (or clicks).
   // The comic played with its own VO only; the GAME audio queue below (System
@@ -113,7 +119,10 @@ export async function introSequence(d) {
     const title = showTitleCard();
     d.sfx('stinger_boss', { vol: 0.9 });
     await d.waitInput();
+    if (d.ctx.panels) d.ctx.panels.stopBed(1.2);   // Enter: release the tension
     await title.hide();
+  } else if (d.ctx.panels) {
+    d.ctx.panels.stopBed(0.6);                     // skip path: never leak the score
   }
 
   // ACT 1 — in-engine. ONE CONDUCTOR: the Act-1 audio flow (act1-audio.js)

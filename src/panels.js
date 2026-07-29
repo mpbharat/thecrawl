@@ -96,6 +96,9 @@ export function initPanels(audio) {
 
   let cancelled = false;
   let clickResolve = null;
+  let cineHandles = [];            // live cinematic tracks (bed/overlay) — killed on hide
+  let bedMain = null;              // the comic's score (ducked under overlays)
+  let keepBedOnEnd = false;        // let the score ride through the title screen
   root.addEventListener('pointerdown', () => { if (clickResolve) { const r = clickResolve; clickResolve = null; r(); } });
 
   const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
@@ -148,7 +151,8 @@ export function initPanels(audio) {
     }
   }
 
-  async function play(list, { broadcast = true, advance = 'auto' } = {}) {
+  async function play(list, { broadcast = true, advance = 'auto', keepBed = false } = {}) {
+    keepBedOnEnd = keepBed;
     cancelled = false;
     root.classList.add('on');
     liveEl.style.display = broadcast ? 'flex' : 'none';
@@ -160,6 +164,23 @@ export function initPanels(audio) {
       const spec = list[i];
       showPanel(spec, i);
       if (spec.sfx && audio) audio.play(spec.sfx, { vol: spec.sfxVol ?? 0.9 });
+      // background bed starting on this panel (one score under the whole comic)
+      if (spec.bed && audio?.playCine) {
+        bedMain = audio.playCine(spec.bed, spec.bedOpts || { vol: 0.6 });
+        cineHandles.push(bedMain);
+      }
+      // overlay hit on this panel (e.g. the SLAM boom): duck the bed under it,
+      // play the overlay, restore the bed once the overlay has landed
+      if (spec.overlay && audio?.playCine) {
+        const ov = spec.overlay;
+        const o = audio.playCine(ov.name, { vol: ov.vol ?? 0.95 });
+        cineHandles.push(o);
+        if (bedMain) {
+          bedMain.setVol(ov.duckTo ?? 0.06, 0.12);
+          const backAt = ((o.duration || 2) + (ov.tail ?? 0.4)) * 1000;
+          setTimeout(() => { if (!cancelled && bedMain) bedMain.setVol(ov.restore ?? 0.6, ov.restoreRamp ?? 1.2); }, backAt);
+        }
+      }
 
       // Panel lifetime: VO length (if any) + hold, or manual click, or fixed hold.
       // Unrecorded VO lines hold for reading time of the subtitle instead.
@@ -176,13 +197,29 @@ export function initPanels(audio) {
       } else {
         await voDone;
         const hold = spec.hold ?? 2.4;
-        for (let elapsed = 0; elapsed < hold && !cancelled; elapsed += 0.1) await sleep(0.1);
+        // If the NEXT panel declares a lead track (e.g. the cinematic boom that
+        // must DETONATE right as that panel appears), start it `lead.by`
+        // seconds before this panel ends — and fade the current bed under it.
+        const lead = list[i + 1] && list[i + 1].lead;
+        const pre = lead ? Math.max(0, hold - lead.by) : hold;
+        for (let elapsed = 0; elapsed < pre && !cancelled; elapsed += 0.1) await sleep(0.1);
+        if (lead && !cancelled && audio?.playCine) {
+          if (lead.fadeBed) { cineHandles.forEach((h) => h.stop(lead.fadeBed)); cineHandles = []; }
+          cineHandles.push(audio.playCine(lead.name, lead.opts || {}));
+          for (let elapsed = 0; elapsed < hold - pre && !cancelled; elapsed += 0.1) await sleep(0.1);
+        }
       }
     }
     hide();
   }
 
   function hide() {
+    // natural end with keepBed: the score rides on (through the title screen,
+    // tension held until Enter) — a cancel/skip still kills everything.
+    const spare = keepBedOnEnd && !cancelled ? bedMain : null;
+    cineHandles.forEach((h) => { if (h !== spare) h.stop(0.5); });
+    cineHandles = spare ? [spare] : [];
+    bedMain = spare;
     root.classList.remove('on');
     stage.innerHTML = '';
     chyronEl.style.opacity = '0';
@@ -192,6 +229,8 @@ export function initPanels(audio) {
   return {
     play,
     hide,
+    /** Fade out the surviving score (called when the player presses Enter). */
+    stopBed(fade = 1.0) { if (bedMain) { bedMain.stop(fade); bedMain = null; cineHandles = []; } },
     cancelAll() { cancelled = true; if (clickResolve) { const r = clickResolve; clickResolve = null; r(); } hide(); },
   };
 }
