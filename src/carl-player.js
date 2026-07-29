@@ -10,7 +10,7 @@ import { initCombat } from './combat.js';
 import { initEquipment } from './equipment.js';
 import { initAudio } from './audio.js';
 import { initFx, shake, hitStop, kick, setShakeScale } from './fx.js';
-import { initDirector, isInputLocked } from './director.js';
+import { initDirector, isInputLocked, isPlaying } from './director.js';
 import { initDialogue } from './dialogue.js';
 import { initPanels } from './panels.js';
 import { initAchievements } from './achievements.js';
@@ -143,7 +143,7 @@ export function startCarlScene(canvas) {
     // Captured, NOT self-armed: the director triggers it after the fan-game
     // screen + Enter (see director ctx `startAct1`), so it never plays under
     // the Act-0 comic.
-    if (!sandbox) act1Audio = startAct1Audio({ system, audio, anchor, dialogue, combat });
+    if (!sandbox) act1Audio = startAct1Audio({ system, audio, anchor, dialogue, combat, achievements });
   });
 
   // -- Carl anchor: camera follows this; movement drives this position
@@ -193,6 +193,9 @@ export function startCarlScene(canvas) {
   // comic then plays with its VO, then the title, then Act-1 sounds, in order.
   const _q = new URLSearchParams(location.search);
   if (_q.get('sandbox') !== '1' && _q.get('intro') !== '0') {
+    // Raise the ambient-narration gate NOW (first update frame would otherwise
+    // fire the spawn-room callout at ~0.4s, under the begin gate/comic).
+    window.__act1 = { started: false, flowDone: false };
     showBeginGate(async () => {
       // The click is a trusted gesture — AWAIT the AudioContext actually running
       // before the comic starts, so the first panel's VO isn't dropped by
@@ -624,6 +627,14 @@ export function startCarlScene(canvas) {
     if (carlEntity) applyTexture(carlEntity, texResource);
   });
 
+  // While the Act-0 comic or the Act-1 audio conductor is on stage, ambient
+  // narration (room callouts, zone chips) must NOT speak — each voice() call
+  // cuts the current line, which shredded the opening into parallel chaos
+  // (RectoR 2026-07-29). Deferred, not dropped: seen-flags stay unset while
+  // gated, so the same trigger fires normally once the stage is free.
+  const stageBusy = () => isPlaying() ||
+    (typeof window !== 'undefined' && window.__act1 && !window.__act1.flowDone);
+
   // ---------------------------------------------------------------------------
   // Per-frame update
   // ---------------------------------------------------------------------------
@@ -781,26 +792,35 @@ export function startCarlScene(canvas) {
       const rgz = Math.round((_pos.z - floorData.oz) / floorData.cell);
       const idx = floorData.rooms.findIndex((rm) => rgx >= rm.x && rgx < rm.x + rm.w && rgz >= rm.z && rgz < rm.z + rm.h);
       if (idx !== curRoom) {
-        curRoom = idx;
         const rm = idx >= 0 ? floorData.rooms[idx] : null;
-        if (rm && !roomSeen.has(idx)) {
-          roomSeen.add(idx);
-          const line = ROOM_LINES[rm.type];
-          if (line) {
-            system.carl(line.carl);
-            if (line.vo) audio.voice(line.vo);
-            if (line.sys) setTimeout(() => system.notify({ type: 'system', title: line.sys }), 700);
+        if (stageBusy()) {
+          // Cutscene / Act-1 conductor on stage: hold the narration (curRoom
+          // stays stale on purpose so this fires again once the stage frees)
+          // but keep the safe-room state correct.
+          setSafe(!!(rm && rm.type === 'safe'));
+        } else {
+          curRoom = idx;
+          if (rm && !roomSeen.has(idx)) {
+            roomSeen.add(idx);
+            const line = ROOM_LINES[rm.type];
+            if (line) {
+              system.carl(line.carl);
+              if (line.vo) audio.voice(line.vo);
+              if (line.sys) setTimeout(() => system.notify({ type: 'system', title: line.sys }), 700);
+            }
+            // boss rooms keep their ominous sting; ordinary discovery is SILENT
+            // (RectoR 2026-07-24: no chimes on area entry)
+            if (rm.type === 'boss') audio.play('stinger_boss', { vol: 0.7, throttle: 500 });
           }
-          // boss rooms keep their ominous sting; ordinary discovery is SILENT
-          // (RectoR 2026-07-24: no chimes on area entry)
-          if (rm.type === 'boss') audio.play('stinger_boss', { vol: 0.7, throttle: 500 });
+          setSafe(!!(rm && rm.type === 'safe'));
         }
-        setSafe(!!(rm && rm.type === 'safe'));
       }
     }
 
     // Act-beat zone cards (slice map): once per zone, Carl's read then the card.
-    if (floorData && floorData.zones) {
+    // Deferred while the stage is busy (zn.seen stays false → fires right
+    // after the conductor finishes if Carl is still inside the zone).
+    if (floorData && floorData.zones && !stageBusy()) {
       for (const zn of floorData.zones) {
         if (zn.seen || _pos.x < zn.x0 || _pos.x > zn.x1 || _pos.z < zn.z0 || _pos.z > zn.z1) continue;
         zn.seen = true;

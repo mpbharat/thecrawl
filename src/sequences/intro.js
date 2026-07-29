@@ -100,7 +100,6 @@ function showTitleCard() {
 
 // --- the sequence ------------------------------------------------------------
 export async function introSequence(d) {
-  const { achievements, audio } = d.ctx;
 
   // ACT 0 — the broadcast cold open
   await d.fade(1, 0);                       // start on black
@@ -117,32 +116,12 @@ export async function introSequence(d) {
     await title.hide();
   }
 
-  // ACT 1 — in-engine: the game-show host finds its new favorite chew toy
+  // ACT 1 — in-engine. ONE CONDUCTOR: the Act-1 audio flow (act1-audio.js)
+  // owns EVERY card and voice line from here — welcome, barrage, forecast,
+  // quest — fully serialized so nothing plays in parallel (RectoR 2026-07-29).
+  // This sequence only reveals the stage and hands over the baton.
   d.cam(null, 1.7, 0);                      // start wide…
   await d.fade(0, 1.2);                     // reveal the dungeon
   d.cam(null, 1, 5);                        // …and drift in close over 5s
-  d.ctx.startAct1?.();                      // NOW kick the Act-1 audio flow (announcer → …)
-  d.card('system', 'Welcome, Crawler!', 'Say hello to Floor One. It has been SO looking forward to meeting you.');
-  await d.wait(2.6);
-  d.innerVoice('Warm. Bright. Deep underground. Every single part of that math was wrong.');
-  await d.wait(2.4);
-
-  // The barrage — queue timing lives in achievements.js (1.25s comic spacing).
-  // On skip we still fire the unlocks (state must not diverge) but don't await:
-  // the cards play out over the first seconds of gameplay instead.
-  if (achievements) {
-    achievements.unlock('crazy_cat_lady');
-    achievements.unlock('no_pants');
-    achievements.unlock('unarmed');
-    achievements.unlock('empty_pockets');
-    const last = achievements.unlock('loner'); // "Reward: None! Haha."
-    if (!d.skipped) { await last; await d.wait(1.4); }
-  }
-
-  d.card('warning', 'Survival Forecast', 'Our analysts give you three days. The optimists give you four. The audience is betting on two.');
-  await d.wait(3.0);
-  d.card('quest', 'Find the Stairs Down', 'Descend before this floor collapses. The floor is very much going to collapse.');
-  await d.wait(1.2);
-  d.innerVoice('Okay, Carl. Pants first. Then the apocalypse.');
-  if (audio) audio.playMusic('music_dungeon');
+  d.ctx.startAct1?.();                      // baton to the conductor
 }

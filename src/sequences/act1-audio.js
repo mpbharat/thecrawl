@@ -14,21 +14,39 @@
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function startAct1Audio({ system, audio, anchor, dialogue, combat }) {
+export function startAct1Audio({ system, audio, anchor, dialogue, combat, achievements }) {
   let started = false;
 
+  // THE ONE CONDUCTOR (RectoR 2026-07-29). Every Act-1 card and voice line is
+  // in THIS chain, each step awaited — nothing plays in parallel. intro.js no
+  // longer emits its own Act-1 cards/barrage, and ambient room/zone narration
+  // in carl-player defers until window.__act1.flowDone flips true.
   async function flow() {
     await wait(1400); // let arrival breathe (title/entrance beat)
 
-    // 4. ANNOUNCER debut boom — her first line before Donut ever speaks
+    // 1. ANNOUNCER debut boom — her first line before Donut ever speaks
     system.notify({ type: 'announcer', title: 'CRAWL DAY ONE, CRAWLERS!', body: 'The floor is OPEN! Ohhh, I have a GOOD feeling about this batch!', ttl: 9500 });
     await audio.voice('ann_flooropen');
     await wait(700);
 
-    // 5. System takes over — movement legalese (FINAL take)
+    // 2. The System's greeting + Carl's inner voice (moved from intro.js so
+    //    they can't overlap the announcer)
+    system.notify({ type: 'system', title: 'Welcome, Crawler!', body: 'Say hello to Floor One. It has been SO looking forward to meeting you.' });
+    await wait(2600);
+    system.carl('Warm. Bright. Deep underground. Every single part of that math was wrong.');
+    await wait(2400);
+
+    // 3. Movement legalese (FINAL take)
     system.message('Moving is simple: pick a destination and go. Borant is not liable for destinations picked poorly.', 'Interface: Movement');
     await audio.voice('vo_a1_sys_movement');
     await wait(1000);
+
+    // Legacy Act-1 unlocks: STATE ONLY (silent) — their jokes are retold by
+    // the VO barrage below; playing both sets was a duplicate cacophony.
+    if (achievements) {
+      ['crazy_cat_lady', 'no_pants', 'unarmed', 'empty_pockets', 'loner']
+        .forEach((id) => achievements.unlock(id, { silent: true }));
+    }
 
     // Achievement barrage — 1.25s comic spacing between card+line pairs.
     // (System achievement register; PLACEHOLDER audio, stable ids.)
@@ -52,10 +70,21 @@ export function startAct1Audio({ system, audio, anchor, dialogue, combat }) {
     if (dialogue) {
       dialogue.chip('carl', 'Five days?! The whole floor eats itself in five days. ...Fantastic.',
         { expr: 'shocked', vo: 'vo_a1_carl_fivedays', audio });
+      await wait(6000); // let the chip's VO land before the closing cards
     } else {
       system.carl('Five days?! The whole floor eats itself in five days. ...Fantastic.');
       await audio.voice('vo_a1_carl_fivedays');
     }
+
+    // Closing cards (moved from intro.js — same conductor, same chain)
+    system.warning('Survival Forecast', 'Our analysts give you three days. The optimists give you four. The audience is betting on two.');
+    await wait(3000);
+    system.quest('Find the Stairs Down', 'Descend before this floor collapses. The floor is very much going to collapse.');
+    await wait(1200);
+    system.carl('Okay, Carl. Pants first. Then the apocalypse.');
+
+    // Conductor done — ambient room/zone narration may speak now.
+    if (typeof window !== 'undefined' && window.__act1) window.__act1.flowDone = true;
   }
 
   // distant goblin ambience: quiet one-shots, pre-muffled files, sfx bus
@@ -91,9 +120,12 @@ export function startAct1Audio({ system, audio, anchor, dialogue, combat }) {
   function begin() {
     if (started) return;
     started = true;
-    flow().catch((e) => console.warn('[act1] audio flow error:', e));
+    if (typeof window !== 'undefined') window.__act1 = Object.assign(window.__act1 || {}, { started: true, flowDone: false });
+    flow().catch((e) => {
+      console.warn('[act1] audio flow error:', e);
+      if (typeof window !== 'undefined' && window.__act1) window.__act1.flowDone = true; // never leave narration gated
+    });
     startAmbience();
-    if (typeof window !== 'undefined') window.__act1 = { started: true };
   }
   return { begin };
 }

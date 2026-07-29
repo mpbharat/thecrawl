@@ -107,10 +107,14 @@ export function initAchievements(system, audio) {
   }
 
   return {
-    /** Unlock (once). Returns a promise that resolves when its card has shown. */
-    unlock(id) {
+    /** Unlock (once). Returns a promise that resolves when its card has shown.
+     *  { silent: true } records the unlock for game state WITHOUT card or sound —
+     *  used for the legacy Act-1 set whose jokes the VO barrage already tells
+     *  (RectoR 2026-07-29: one barrage, not two). */
+    unlock(id, { silent = false } = {}) {
       if (unlocked.has(id) || !ACHIEVEMENTS[id]) return Promise.resolve();
       unlocked.add(id);
+      if (silent) return Promise.resolve();
       return new Promise((done) => { queue.push({ id, done }); pump(); });
     },
     has: (id) => unlocked.has(id),
