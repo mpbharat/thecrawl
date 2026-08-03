@@ -47,6 +47,14 @@ Princess Donut follows on her own four feet. Try to keep her impressed.
 - **Feel:** Hades-style motion-comic cold open → in-engine ARPG, the System narrating your every mistake
 - **Scope:** Episode 1 — Book 1, the first descent (a vertical slice)
 
+## ▸ Learn from it
+
+Want to build something like this? **[GUIDE.md](GUIDE.md)** names the seven
+patterns that made a browser ARPG buildable by a tiny team — stable-id
+authoring, the audio conductor, scripted set pieces, headless verification —
+and points at the exact files where each one lives. No tutorials, no
+hand-holding: working code you can read, and the reasons it's shaped this way.
+
 ## ▸ Credits
 
 This game stands on a lot of generous shoulders — CC0 kits, CC-BY audio, and original art. Full attributions in **[CREDITS.md](CREDITS.md)**.
