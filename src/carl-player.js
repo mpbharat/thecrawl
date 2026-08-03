@@ -252,6 +252,20 @@ export function startCarlScene(canvas) {
     let started = false;
     const begin = () => {
       if (started) return; started = true;
+      // MOBILE ONLY: ride the trusted gesture into fullscreen + landscape
+      // lock. Lock succeeds on Android in fullscreen; rejects silently on
+      // iOS/desktop (expected — iOS gets the CSS rotate overlay instead).
+      // Fire-and-forget: a rejection must never break the start flow.
+      if (window.matchMedia('(pointer: coarse)').matches) {
+        try {
+          const el = document.documentElement;
+          const fs = el.requestFullscreen ? el.requestFullscreen()
+            : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null);
+          Promise.resolve(fs)
+            .then(() => (screen.orientation && screen.orientation.lock) ? screen.orientation.lock('landscape') : null)
+            .catch(() => {});
+        } catch (_) {}
+      }
       g.style.opacity = '0';
       setTimeout(() => { g.remove(); st.remove(); }, 500);
       onBegin();

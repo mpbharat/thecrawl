@@ -31,13 +31,25 @@
     }
     /* touch devices: keyboard hints are noise */
     @media (pointer: coarse) { #hud { display: none; } }
-    /* landscape is the show; portrait gets the rotate card */
+    /* landscape is the show; portrait gets the rotate card — broadcast-styled
+       (black, scanlines, LIVE-badge typography, red accent). Pure CSS: shows
+       any time a phone is portrait, including mid-game; iOS's only option. */
     #rotate-please { position: fixed; inset: 0; z-index: 2000; display: none;
-      background: #050403; color: #e8dcc8; text-align: center;
-      flex-direction: column; align-items: center; justify-content: center;
-      font-family: Georgia, serif; }
-    #rotate-please .ic { font-size: 54px; animation: rot 1.6s ease-in-out infinite; }
+      background: #000; color: #e8dcc8; text-align: center;
+      flex-direction: column; align-items: center; justify-content: center; }
+    #rotate-please::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 3px); }
+    #rotate-please .live { display: flex; align-items: center; gap: 8px;
+      font: bold 11px 'Consolas', ui-monospace, monospace; letter-spacing: 4px; color: #e8352a; }
+    #rotate-please .live i { width: 9px; height: 9px; border-radius: 50%; background: #e8352a;
+      box-shadow: 0 0 8px rgba(232,53,42,0.8); animation: dccLive 1.2s ease-in-out infinite; }
+    @keyframes dccLive { 50% { opacity: 0.25; } }
+    #rotate-please .ic { font-size: 52px; margin: 22px 0 16px; animation: rot 1.6s ease-in-out infinite; }
     @keyframes rot { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } }
+    #rotate-please .rt { font-family: Impact, 'Arial Black', sans-serif; font-size: 26px;
+      letter-spacing: 8px; color: #e8352a; text-shadow: 0 0 24px rgba(232,53,42,0.5); }
+    #rotate-please .rs { font: 11px 'Trebuchet MS', sans-serif; letter-spacing: 4px;
+      color: #8a97a5; margin-top: 10px; }
     @media (pointer: coarse) and (orientation: portrait) { #rotate-please { display: flex; } }
     /* short screens (phone landscape): compact the UI layers */
     @media (max-height: 500px) {
@@ -53,7 +65,12 @@
 </head>
 <body>
 <canvas id="carl-canvas"></canvas>
-<div id="rotate-please"><div class="ic">📱</div><div style="margin-top:14px;font-size:18px">Rotate your device</div><div style="font-size:12px;color:#8a7a68;margin-top:6px">The dungeon is widescreen.</div></div>
+<div id="rotate-please">
+  <div class="live"><i></i>LIVE · BORANT BROADCAST</div>
+  <div class="ic">📱</div>
+  <div class="rt">ROTATE YOUR DEVICE</div>
+  <div class="rs">THE DUNGEON IS WIDESCREEN</div>
+</div>
 <div id="hud">
   <kbd>← ↑ ↓ →</kbd> Move &nbsp;&nbsp;
   <kbd>Shift</kbd> Run
@@ -61,6 +78,22 @@
 <script type="module">
   import { startCarlScene } from './src/carl-player.js';
   startCarlScene(document.getElementById('carl-canvas'));
+
+  // While the rotate overlay covers a portrait phone, suspend ALL audio
+  // (WebAudio ctx) — VO-gated sequences stall with it and resume in place.
+  // Caveat noted in DEVLOG: pure-timer beats keep ticking; acceptable drift.
+  if (window.matchMedia('(pointer: coarse)').matches) {
+    const portrait = window.matchMedia('(orientation: portrait)');
+    let suspendedByUs = false;
+    const apply = () => {
+      const ctx = window.__audio && window.__audio.ctx;
+      if (!ctx) return;
+      if (portrait.matches && ctx.state === 'running') { ctx.suspend(); suspendedByUs = true; }
+      else if (!portrait.matches && suspendedByUs && ctx.state === 'suspended') { ctx.resume(); suspendedByUs = false; }
+    };
+    portrait.addEventListener ? portrait.addEventListener('change', apply) : portrait.addListener(apply);
+    window.addEventListener('orientationchange', () => setTimeout(apply, 120));
+  }
 </script>
 </body>
 </html>
