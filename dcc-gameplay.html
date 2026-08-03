@@ -79,6 +79,26 @@
   import { startCarlScene } from './src/carl-player.js';
   startCarlScene(document.getElementById('carl-canvas'));
 
+  // ?mdebug=1 — on-device triage chip: surfaces JS errors + boot state as an
+  // overlay, because you can't open devtools on a phone at a demo booth.
+  if (new URLSearchParams(location.search).get('mdebug') === '1') {
+    const chip = document.createElement('div');
+    chip.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:3000;max-width:70vw;max-height:38vh;overflow:auto;background:rgba(0,0,0,0.85);color:#7fdc7f;font:9px/1.5 monospace;padding:6px 8px;border:1px solid #333;pointer-events:none;white-space:pre-wrap';
+    document.body.appendChild(chip);
+    const lines = [];
+    const put = (s) => { lines.push(s); chip.textContent = lines.slice(-14).join('\n'); };
+    window.addEventListener('error', (e) => put('ERR ' + (e.message || '') + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+    window.addEventListener('unhandledrejection', (e) => put('REJ ' + String(e.reason).slice(0, 120)));
+    setInterval(() => {
+      const a = window.__audio, s = [];
+      s.push('ctx:' + (a && a.ctx ? a.ctx.state : '-'));
+      s.push('act1:' + (window.__act1 ? (window.__act1.flowDone ? 'done' : (window.__act1.started ? 'run' : 'wait')) : '-'));
+      s.push('gate:' + (document.getElementById('dcc-begin') ? 'up' : 'gone'));
+      s.push('tc:' + (document.getElementById('tc') ? getComputedStyle(document.getElementById('tc')).display : '-'));
+      chip.textContent = lines.slice(-12).join('\n') + '\n— ' + s.join(' ');
+    }, 800);
+  }
+
   // While the rotate overlay covers a portrait phone, suspend ALL audio
   // (WebAudio ctx) — VO-gated sequences stall with it and resume in place.
   // Caveat noted in DEVLOG: pure-timer beats keep ticking; acceptable drift.

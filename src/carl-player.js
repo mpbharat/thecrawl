@@ -22,7 +22,7 @@ import { createDozer } from './dozer.js';
 import { createDrone } from './drone.js';
 import { runAct3Guild } from './sequences/act3-guild.js';
 import { runAct4Donut } from './sequences/act4-donut.js';
-import { initTouchControls, touchState } from './touch-controls.js';
+import { initTouchControls, touchState, setControlsVisible } from './touch-controls.js';
 
 // ---------------------------------------------------------------------------
 // Carl animated scene — idle/run/punch/throw state machine, WASD movement,
@@ -223,10 +223,17 @@ export function startCarlScene(canvas) {
     // fire the spawn-room callout at ~0.4s, under the begin gate/comic).
     window.__act1 = { started: false, flowDone: false };
     showBeginGate(async () => {
-      // The click is a trusted gesture — AWAIT the AudioContext actually running
-      // before the comic starts, so the first panel's VO isn't dropped by
-      // voice()'s suspended-guard. No timing guess: resume() resolves when live.
-      try { if (audio?.ctx && audio.ctx.state !== 'running') await audio.ctx.resume(); } catch (_) {}
+      // The gesture unlocks audio — but NEVER let the unlock gate the show:
+      // on iOS, resume() from the wrong gesture class can hang forever, and
+      // an unresolved await here was the straight-into-the-world bug (the
+      // comic never started, the built world sat underneath). Race a 1.5s
+      // timeout; if audio is still locked the comic runs and the standing
+      // unlock listeners (audio.js) catch the next tap.
+      try {
+        if (audio?.ctx && audio.ctx.state !== 'running') {
+          await Promise.race([audio.ctx.resume(), new Promise((r) => setTimeout(r, 1500))]);
+        }
+      } catch (_) {}
       director.play(introSequence);
     });
   } else {
@@ -270,7 +277,10 @@ export function startCarlScene(canvas) {
       setTimeout(() => { g.remove(); st.remove(); }, 500);
       onBegin();
     };
-    g.addEventListener('pointerdown', begin);
+    // 'click' (not pointerdown): it fires after touchend, which is the
+    // gesture class iOS reliably counts as user activation for fullscreen +
+    // WebAudio — and it can't bleed into listeners the comic adds later.
+    g.addEventListener('click', begin);
     window.addEventListener('keydown', function k() { window.removeEventListener('keydown', k); begin(); });
   }
 
@@ -733,6 +743,10 @@ export function startCarlScene(canvas) {
     if (donut) donut.update(dt); // companion heels Carl independently of his state
     if (dozer) dozer.update(Math.min(dt, 0.05)); // the freight train keeps rolling
     if (drone) drone.update(Math.min(dt, 0.05)); // the camera never stops rolling either
+    // touch arc only during actual play — never over the gate or the comic.
+    // NOT gated on stageBusy(): the Act-1 conductor talks over free movement
+    // (the spec's joke — input unlocks mid-barrage), controls must be there.
+    if (touch) setControlsVisible(!isPlaying() && !document.getElementById('dcc-begin'));
     combat.update(dt); // enemies update independently of Carl
     if (!carlEntity) return;
     if (fainting) return; // frozen during the faint → respawn sequence

@@ -68,7 +68,13 @@ export function initDirector(app, ctx = {}) {
   const fadeEl = document.createElement('div'); fadeEl.id = 'dcc-fade';
   const lbT = document.createElement('div'); lbT.className = 'dcc-lbar'; lbT.id = 'dcc-lbar-t';
   const lbB = document.createElement('div'); lbB.className = 'dcc-lbar'; lbB.id = 'dcc-lbar-b';
-  const hint = document.createElement('div'); hint.id = 'dcc-skiphint'; hint.textContent = 'ESC — SKIP';
+  const hint = document.createElement('div'); hint.id = 'dcc-skiphint';
+  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  hint.textContent = coarse ? '✕ SKIP' : 'ESC — SKIP';
+  // touch skip parity: the hint IS the skip button on phones
+  hint.style.pointerEvents = 'auto';
+  hint.style.cursor = 'pointer';
+  hint.addEventListener('pointerdown', (e) => { e.stopPropagation(); requestSkip(); });
   document.body.append(fadeEl, lbT, lbB, hint);
 
   // --- the directing context ------------------------------------------------

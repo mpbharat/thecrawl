@@ -12,6 +12,15 @@
 // Active on touch devices, or force with ?touch=1 for desktop testing.
 // ---------------------------------------------------------------------------
 
+let _tcRoot = null;
+let _tcShown = true;
+/** Scenes own the screen: hide the arc during the gate/comic, show in play. */
+export function setControlsVisible(v) {
+  if (!_tcRoot || _tcShown === !!v) return;
+  _tcShown = !!v;
+  _tcRoot.style.display = v ? 'block' : 'none';
+}
+
 export const touchState = {
   active: false,      // module enabled (touch device)
   moveActive: false,  // stick currently held
@@ -68,6 +77,7 @@ export function initTouchControls() {
   const root = document.createElement('div');
   root.id = 'tc';
   document.body.appendChild(root);
+  _tcRoot = root;
 
   // --- floating movement stick (left half) ----------------------------------
   const zone = document.createElement('div'); zone.className = 'zone-left'; root.appendChild(zone);

@@ -99,7 +99,12 @@ export function initPanels(audio) {
   let cineHandles = [];            // live cinematic tracks (bed/overlay) — killed on hide
   let bedMain = null;              // the comic's score (ducked under overlays)
   let keepBedOnEnd = false;        // let the score ride through the title screen
-  root.addEventListener('pointerdown', () => { if (clickResolve) { const r = clickResolve; clickResolve = null; r(); } });
+  let tapNext = null;   // auto-mode tap-advance (phones have no Enter)
+  let tapped = false;
+  root.addEventListener('pointerdown', () => {
+    if (clickResolve) { const r = clickResolve; clickResolve = null; r(); }
+    if (tapNext) { tapped = true; const t = tapNext; tapNext = null; t(); }
+  });
 
   const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
@@ -195,19 +200,26 @@ export function initPanels(audio) {
           new Promise((r) => { const c = setInterval(() => { if (cancelled) { clearInterval(c); r(); } }, 100); }),
         ]);
       } else {
-        await voDone;
+        // TAP-ADVANCE PARITY (RectoR 2026-08-03): auto mode still advances by
+        // itself, but a tap/click ends the current panel early — the phone's
+        // Enter. The tap also cuts the line so the next panel starts clean.
+        tapped = false;
+        const tapP = new Promise((r) => { tapNext = r; });
+        await Promise.race([voDone, tapP]);
+        if (tapped && audio?.stopVoice) audio.stopVoice();
         const hold = spec.hold ?? 2.4;
         // If the NEXT panel declares a lead track (e.g. the cinematic boom that
         // must DETONATE right as that panel appears), start it `lead.by`
         // seconds before this panel ends — and fade the current bed under it.
         const lead = list[i + 1] && list[i + 1].lead;
         const pre = lead ? Math.max(0, hold - lead.by) : hold;
-        for (let elapsed = 0; elapsed < pre && !cancelled; elapsed += 0.1) await sleep(0.1);
+        for (let elapsed = 0; elapsed < pre && !cancelled && !tapped; elapsed += 0.1) await sleep(0.1);
         if (lead && !cancelled && audio?.playCine) {
           if (lead.fadeBed) { cineHandles.forEach((h) => h.stop(lead.fadeBed)); cineHandles = []; }
           cineHandles.push(audio.playCine(lead.name, lead.opts || {}));
-          for (let elapsed = 0; elapsed < hold - pre && !cancelled; elapsed += 0.1) await sleep(0.1);
+          for (let elapsed = 0; elapsed < hold - pre && !cancelled && !tapped; elapsed += 0.1) await sleep(0.1);
         }
+        tapNext = null;
       }
     }
     hide();
