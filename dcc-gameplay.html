@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Carl — Cel-Shaded Animated Scene</title>
   <link rel="icon" href="data:,">
   <style>
@@ -28,10 +29,31 @@
       background: rgba(255,255,255,0.08);
       font: inherit;
     }
+    /* touch devices: keyboard hints are noise */
+    @media (pointer: coarse) { #hud { display: none; } }
+    /* landscape is the show; portrait gets the rotate card */
+    #rotate-please { position: fixed; inset: 0; z-index: 2000; display: none;
+      background: #050403; color: #e8dcc8; text-align: center;
+      flex-direction: column; align-items: center; justify-content: center;
+      font-family: Georgia, serif; }
+    #rotate-please .ic { font-size: 54px; animation: rot 1.6s ease-in-out infinite; }
+    @keyframes rot { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } }
+    @media (pointer: coarse) and (orientation: portrait) { #rotate-please { display: flex; } }
+    /* short screens (phone landscape): compact the UI layers */
+    @media (max-height: 500px) {
+      #dcc-system { top: 56px; transform: scale(0.85); transform-origin: top left; }
+      #dcc-hud { transform: scale(0.8) translateX(-9%); transform-origin: bottom center; }
+      #dcc-convo .bigport { width: 150px !important; height: 150px !important; left: 90px !important; top: 60px !important; }
+      #dcc-convo .bigname { left: 90px !important; top: 214px !important; width: 150px !important; font-size: 12px !important; }
+      #dcc-convo .more { left: 90px !important; top: 232px !important; width: 150px !important; }
+      #dcc-convo .thread { left: 264px !important; top: 64px !important; width: min(520px, calc(100vw - 300px)) !important; }
+      #dcc-convo .opts { left: 264px !important; bottom: 150px !important; }
+    }
   </style>
 </head>
 <body>
 <canvas id="carl-canvas"></canvas>
+<div id="rotate-please"><div class="ic">📱</div><div style="margin-top:14px;font-size:18px">Rotate your device</div><div style="font-size:12px;color:#8a7a68;margin-top:6px">The dungeon is widescreen.</div></div>
 <div id="hud">
   <kbd>← ↑ ↓ →</kbd> Move &nbsp;&nbsp;
   <kbd>Shift</kbd> Run

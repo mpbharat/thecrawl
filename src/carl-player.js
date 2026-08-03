@@ -19,6 +19,10 @@ import { startAct1Audio } from './sequences/act1-audio.js';
 import { createDonutCompanion } from './donut-companion.js';
 import { createMordecai } from './mordecai-npc.js';
 import { createDozer } from './dozer.js';
+import { createDrone } from './drone.js';
+import { runAct3Guild } from './sequences/act3-guild.js';
+import { runAct4Donut } from './sequences/act4-donut.js';
+import { initTouchControls, touchState } from './touch-controls.js';
 
 // ---------------------------------------------------------------------------
 // Carl animated scene — idle/run/punch/throw state machine, WASD movement,
@@ -100,7 +104,13 @@ export function startCarlScene(canvas) {
   });
   app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
   app.setCanvasResolution(pc.RESOLUTION_AUTO);
+  // phones: 3x device pixels melt batteries for no visible gain at game zoom
+  try { app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, 2); } catch (_) {}
   window.addEventListener('resize', () => app.resizeCanvas());
+
+  // Wild Rift-style touch controls (floating stick + ability arc); buttons
+  // fire synthetic key events so every keyboard path below works untouched.
+  const touch = initTouchControls();
 
   // -- Floor: authored Act 1-4 slice map by default (SLICE-MAP-SPEC);
   //    ?sandbox=1 keeps the procedural dungeon for combat/dev testing.
@@ -111,6 +121,11 @@ export function startCarlScene(canvas) {
   let chatBusy = false;
   let parleyDone = false; // first-goblin conversation beat (once per run)
   let dozer = null; // Act 2 set piece — armed after the scout fight
+  let drone = null; // watching-show layer — orbits Carl, lens tracks him
+  let doorBeatDone = false; // Mordecai yells through the door mid-chase
+  let act3Ran = false;      // the guild scene fires once
+  let lootBoxEnt = null;    // the guild hero box (F to open, post-ceremony)
+  let boxBusy = false;
   const sandbox = new URLSearchParams(location.search).get('sandbox') === '1';
   (sandbox ? buildFloor1(app) : buildSlice(app)).then((fd) => {
     floorData = fd;
@@ -152,6 +167,9 @@ export function startCarlScene(canvas) {
     // THE MURDER DOZER (Act 2 set piece, slice only) — armed, waits for the
     // scout fight to clear; caught = the regular faint path, then it re-arms.
     if (!sandbox) dozer = createDozer(app, { anchor, audio, system, dialogue, getFloor: () => floorData, onCatch: () => faint() });
+    // the show is always filming (WORLD-VISION #8)
+    if (!sandbox) drone = createDrone(app, { anchor });
+    lootBoxEnt = app.root.findByName('loot_box'); // F-interactable
   });
 
   // -- Carl anchor: camera follows this; movement drives this position
@@ -266,7 +284,7 @@ export function startCarlScene(canvas) {
       try { carlEntity.anim.baseLayer.transition('stunned', 0.15); animState = 'stunned'; } catch (_) {}
     }
     audio.bark('death', { force: true });
-    audio.play('faint', { vol: 0.9 });
+    audio.play('slam_boom', { vol: 0.4, rate: 0.55 }); // faint.m4a says '10.' (numbered sample) — low boom stand-in
     system.warning('You fainted', 'Donut drags you to the nearest safe room…');
     fadeEl.style.opacity = '1';
     setTimeout(() => {
@@ -278,13 +296,15 @@ export function startCarlScene(canvas) {
         if (safes.length) { safes.sort((a, b) => Math.hypot(a.x - cp.x, a.z - cp.z) - Math.hypot(b.x - cp.x, b.z - cp.z)); dest = safes[0]; }
       }
       anchor.setPosition(dest.x, 0, dest.z);
+      // canon: Donut drags him there — she arrives WITH him, never left behind
+      // (fixes her vanishing when the respawn teleport out-ranged the follower)
+      if (donut && donut.root) { donut.root.setPosition(dest.x + 0.8, 0, dest.z - 0.8); donut.release(); }
       hud.setHealth(hud.state.hpMax);
       carlY = 0; jumping = false; jumpVelY = 0;
       setTimeout(() => {
         fadeEl.style.opacity = '0'; fainting = false;
         try { carlEntity.anim.baseLayer.transition('idle', 0.3); animState = 'idle'; } catch (_) {}
-        system.carl('Okay. Round two.');
-        audio.voice('vo_carl_wake');
+        dialogue.chip('carl', 'Okay. Round two.', { expr: 'tired', vo: 'vo_carl_wake', audio });
       }, 450);
     }, 950);
   }
@@ -312,7 +332,10 @@ export function startCarlScene(canvas) {
       if (fainting) return;
       hitStop(app, 60, 0.1); // taking damage registers too (Sakurai)
       audio.bark('hurt');
-      audio.play('hurt', { vol: 0.85 });
+      // hurt.m4a is a voice-numbered library sample (whisper: 'one.') — the
+      // 'one one' RectoR kept hearing. Pitched-down melee impact stands in
+      // until Harry ships a real body-hit SFX under the id.
+      audio.play('hit_melee', { vol: 0.55, rate: 0.78 });
       const hp = Math.max(0, hud.state.hp - dmg);
       hud.setHealth(hp);
       screenFlash();
@@ -326,12 +349,12 @@ export function startCarlScene(canvas) {
   // Hades model (RectoR, 2026-07-23): Carl REACTS, the System describes.
   // Short takes, text mirrors the recorded vo_carl_room_* files exactly.
   const ROOM_LINES = {
-    guild:    { carl: 'Somebody actually set up shop down here.', vo: 'vo_carl_room_guild', sys: 'Tutorial Guild discovered.' },
-    safe:     { carl: 'Finally. A breather.', vo: 'vo_carl_room_safe', sys: "Safe Room reached — enemies can't follow you in." },
-    restroom: { carl: 'No cameras in here. Small mercies.', vo: 'vo_carl_room_restroom', sys: 'Restroom — a moment out of sight.' },
-    boss:     { carl: 'Yeah. Something big lives here.', vo: 'vo_carl_room_boss', sys: 'Boss chamber — a neighborhood boss lurks within.' },
-    entrance: { carl: 'Nowhere to go but down.', vo: 'vo_carl_room_entrance', sys: null },
-    stairs:   { carl: "There's the way down.", vo: 'vo_carl_room_stairs', sys: 'Stairwell down located.' },
+    guild:    { carl: 'Somebody actually set up shop down here.', expr: 'smirk', vo: 'vo_carl_room_guild', sys: 'Tutorial Guild discovered.' },
+    safe:     { carl: 'Finally. A breather.', expr: 'tired', vo: 'vo_carl_room_safe', sys: "Safe Room reached — enemies can't follow you in." },
+    restroom: { carl: 'No cameras in here. Small mercies.', expr: 'wink', vo: 'vo_carl_room_restroom', sys: 'Restroom — a moment out of sight.' },
+    boss:     { carl: 'Yeah. Something big lives here.', expr: 'serious', vo: 'vo_carl_room_boss', sys: 'Boss chamber — a neighborhood boss lurks within.' },
+    entrance: { carl: 'Nowhere to go but down.', expr: 'neutral', vo: 'vo_carl_room_entrance', sys: null },
+    stairs:   { carl: "There's the way down.", expr: 'neutral', vo: 'vo_carl_room_stairs', sys: 'Stairwell down located.' },
   };
   let curRoom = -1;
   const roomSeen = new Set();
@@ -343,7 +366,7 @@ export function startCarlScene(canvas) {
   document.body.appendChild(safePanel);
   const optsEl = safePanel.querySelector('#safe-opts');
   [['\u{1F6CF}️  Rest & Heal', () => { hud.setHealth(hud.state.hpMax); hud.setMana(hud.state.manaMax); system.message('Rested. HP and mana restored.'); }],
-   ['\u{1F372}  Order from the barman', () => { system.carl('Smells better than it looks.'); audio.voice('vo_carl_barman'); }]]
+   ['\u{1F372}  Order from the barman', () => dialogue.chip('carl', 'Smells better than it looks.', { expr: 'smirk', vo: 'vo_carl_barman', audio })]]
     .forEach(([label, fn]) => {
       const bt = document.createElement('button');
       bt.textContent = label;
@@ -361,23 +384,42 @@ export function startCarlScene(canvas) {
   talkHint.innerHTML = '<b style="color:#e8b74a">F</b> — Talk to Mordecai';
   document.body.appendChild(talkHint);
 
-  // First 1-on-1: the RectoR-design conversation mode demo (original lines).
-  // Big portrait mid-screen, thread top-middle; his rig acts each beat.
-  async function mordecaiChat() {
-    if (chatBusy) return;
-    chatBusy = true;
-    talkHint.style.display = 'none';
+  // Post-scene F-talk: junk-aside flavor pool (ACT3-SPEC hotspot lines).
+  // The old demo lines graduated into the Act 3 scene itself; this is the
+  // "poke around his hoard" loop — one aside per press, chip presentation.
+  const MOR_ASIDES = [
+    ['Three hundred years of your movies down here. The tapes survived your whole civilization. Think about that.', 'weary'],
+    ["Pretty, right? Your species made a color that means 'stop' and then mostly ignored it.", 'sly'],
+    ["That chair's older than your country. Don't put your feet on it.", 'stern'],
+  ];
+  // F on the guild loot box: sealed before the ceremony, an empty-box gag after
+  async function openLootBox() {
+    if (boxBusy) return;
+    boxBusy = true;
     try {
-      if (window.__mordecai) window.__mordecai.gesture('away');
-      await dialogue.say('mordecai', "A human. The floor's barely open and you've already found the one door with a landlord.", { expr: 'lecture' });
-      await dialogue.say('carl', 'Nice place. Very... estate sale.', { expr: 'smirk' });
-      if (window.__mordecai) window.__mordecai.gesture('annoyed');
-      await dialogue.say('mordecai', 'Touch nothing. Especially the urn.', { expr: 'annoyed' });
-      if (window.__mordecai) window.__mordecai.gesture('dismiss');
-    } finally {
-      dialogue.hide();
-      chatBusy = false;
-    }
+      const lid = app.root.findByName('loot_box_lid');
+      if (!act3Ran) {
+        system.notify({ type: 'system', title: 'Sealed', body: 'Property of the ceremony. It picks its own moment.', ttl: 3800 });
+        return;
+      }
+      if (lid) { for (let a = 0; a <= 100; a += 10) { lid.setLocalEulerAngles(-a, 0, 0); await new Promise((r) => setTimeout(r, 16)); } }
+      audio.play('ui_open', { vol: 0.6 });
+      system.notify({ type: 'loot', title: 'Empty', body: 'He looted everything. Everything.', ttl: 3600 });
+      await new Promise((r) => setTimeout(r, 1600));
+      if (lid) {
+        for (let a = 100; a >= 0; a -= 12) { lid.setLocalEulerAngles(-a, 0, 0); await new Promise((r) => setTimeout(r, 14)); }
+        lid.setLocalEulerAngles(0, 0, 0);
+      }
+    } finally { boxBusy = false; }
+  }
+
+  let asideIdx = Math.floor(Math.random() * MOR_ASIDES.length);
+  function mordecaiChat() {
+    if (chatBusy) return;
+    asideIdx = (asideIdx + 1) % MOR_ASIDES.length;
+    const [line, expr] = MOR_ASIDES[asideIdx];
+    if (window.__mordecai) window.__mordecai.gesture(expr === 'sly' ? 'cocky' : 'talk');
+    dialogue.chip('mordecai', line, { expr });
   }
 
   // Melee strike: hit a point `reach` ahead of Carl's facing, ~180ms into the
@@ -676,6 +718,7 @@ export function startCarlScene(canvas) {
   app.on('update', (dt) => {
     if (donut) donut.update(dt); // companion heels Carl independently of his state
     if (dozer) dozer.update(Math.min(dt, 0.05)); // the freight train keeps rolling
+    if (drone) drone.update(Math.min(dt, 0.05)); // the camera never stops rolling either
     combat.update(dt); // enemies update independently of Carl
     if (!carlEntity) return;
     if (fainting) return; // frozen during the faint → respawn sequence
@@ -753,6 +796,8 @@ export function startCarlScene(canvas) {
       if (kb.isPressed(pc.KEY_DOWN))  rawZ += 1;
       if (kb.isPressed(pc.KEY_LEFT))  rawX -= 1;
       if (kb.isPressed(pc.KEY_RIGHT)) rawX += 1;
+      // touch stick overrides arrows when held (analog, screen-space)
+      if (touch && touchState.moveActive) { rawX = touchState.moveX; rawZ = touchState.moveZ; }
     }
 
     // Rotate screen-space WASD by camera yaw=45° into world-space direction
@@ -763,7 +808,7 @@ export function startCarlScene(canvas) {
 
     // -- Gear: hold Shift to run, otherwise walk. Speed is matched to the active clip's
     //    natural stride so the feet track the ground (no ice-skating).
-    const running   = !!(kb && kb.isPressed(pc.KEY_SHIFT));
+    const running   = !!(kb && kb.isPressed(pc.KEY_SHIFT)) || !!(touch && touchState.running);
     const moveSpeed = running ? RUN_SPEED : walkSpeed;
     const locoState = running ? 'run' : 'walk';
 
@@ -775,9 +820,19 @@ export function startCarlScene(canvas) {
     if (floorData && floorData.doors) {
       for (const d of floorData.doors) {
         const near = Math.hypot(d.cx - p.x, d.cz - p.z) < 3.8;
-        const ty = near ? -4 : 0;
-        d.y += (ty - d.y) * Math.min(1, 9 * mdt);
-        d.mesh.setPosition(d.bx, d.y, d.bz);
+        if (d.hinge) {
+          // hero door: leaf swings on its jamb (negative yaw opens INWARD per
+          // the asset contract). d.y stays as the blocking proxy so every
+          // closed-door filter (Carl, Donut, minimap) works unchanged.
+          const ta = near ? -104 : 0;
+          d.a += (ta - d.a) * Math.min(1, 7 * mdt);
+          d.mesh.setLocalEulerAngles(0, d.a, 0);
+          d.y = d.a < -50 ? -4 : 0;
+        } else {
+          const ty = near ? -4 : 0;
+          d.y += (ty - d.y) * Math.min(1, 9 * mdt);
+          d.mesh.setPosition(d.bx, d.y, d.bz);
+        }
       }
     }
 
@@ -840,8 +895,7 @@ export function startCarlScene(canvas) {
             roomSeen.add(idx);
             const line = ROOM_LINES[rm.type];
             if (line) {
-              system.carl(line.carl);
-              if (line.vo) audio.voice(line.vo);
+              dialogue.chip('carl', line.carl, { expr: line.expr, vo: line.vo || null, audio });
               if (line.sys) setTimeout(() => system.notify({ type: 'system', title: line.sys }), 700);
             }
             // boss rooms keep their ominous sting; ordinary discovery is SILENT
@@ -877,6 +931,33 @@ export function startCarlScene(canvas) {
       dozer.trigger();
     }
 
+    // Door beat: Carl reaches the RECESS mid-chase — Mordecai through the
+    // chain (recess only: yelling "get IN" at someone already inside is farce)
+    if (!doorBeatDone && dozer && dozer.getState() === 'chase' && _pos.x > 22 && _pos.x < 27 && _pos.z > 80 && _pos.z < 90) {
+      doorBeatDone = true;
+      dialogue.chip('mordecai', "Get your creature and get IN, kid! If they find out I let a crawler sneak in, it's MY hide!", { expr: 'alarm', vo: 'vo_a3_mor_door', audio });
+    }
+
+    // ACT 3: the dozer is a wall ornament and Carl is inside the guild.
+    if (!act3Ran && dozer && dozer.getState() === 'wedged' && !chatBusy && !stageBusy() &&
+        _pos.x > 26 && _pos.x < 50 && _pos.z > 74 && _pos.z < 94) {
+      act3Ran = true;
+      chatBusy = true; // no F-flavor over the scene
+      runAct3Guild({ app, system, audio, dialogue, achievements, mordecai, donut, anchor })
+        .catch((e) => console.warn('[act3] scene error:', e))
+        .finally(() => {
+          chatBusy = false;
+          // ACT 4 follows after the putter beat (she's cooking)
+          const putter = (typeof window !== 'undefined' && window.__act4fast) ? 1500 : 9000;
+          setTimeout(() => {
+            chatBusy = true;
+            runAct4Donut({ app, system, audio, dialogue, achievements, mordecai, donut, anchor })
+              .catch((e) => console.warn('[act4] scene error:', e))
+              .finally(() => { chatBusy = false; });
+          }, putter);
+        });
+    }
+
     // Act-beat zone cards (slice map): once per zone, Carl's read then the card.
     // Deferred while the stage is busy (zn.seen stays false → fires right
     // after the conductor finishes if Carl is still inside the zone).
@@ -884,13 +965,10 @@ export function startCarlScene(canvas) {
       for (const zn of floorData.zones) {
         if (zn.seen || _pos.x < zn.x0 || _pos.x > zn.x1 || _pos.z < zn.z0 || _pos.z > zn.z1) continue;
         zn.seen = true;
-        if (zn.expr && zn.carl) {
-          // ambient portrait chip in the left rail — zero modality
-          dialogue.chip('carl', zn.carl, { expr: zn.expr, vo: zn.vo || null, audio });
-        } else {
-          if (zn.carl) system.carl(zn.carl);
-          if (zn.vo) audio.voice(zn.vo);
-        }
+        // ALL Carl lines are portrait chips now — the floating italic
+        // subtitle is retired (RectoR 2026-08-03: "no need for these")
+        if (zn.carl) dialogue.chip('carl', zn.carl, { expr: zn.expr || 'neutral', vo: zn.vo || null, audio });
+        else if (zn.vo) audio.voice(zn.vo);
         if (zn.title) setTimeout(() => system.notify({ type: 'system', title: zn.title, body: zn.body || undefined }), zn.carl ? 800 : 0);
       }
     }
@@ -1003,6 +1081,15 @@ export function startCarlScene(canvas) {
           animState  = 'throw';
           actionLock = true;
           hud.flashSkill('R');
+          // touch drag-aim: rotate the screen-space aim by the camera's 45°
+          // into world space and face the throw before it leaves the hand
+          if (touch && touchState.aimR) {
+            const ax = touchState.aimR.x * _COS45 + touchState.aimR.z * _SIN45;
+            const az = -touchState.aimR.x * _SIN45 + touchState.aimR.z * _COS45;
+            currentYaw = Math.atan2(ax, az) * (180 / Math.PI);
+            anchor.setEulerAngles(0, currentYaw, 0);
+            touchState.aimR = null;
+          }
           // throw the jug ~9 units ahead of Carl's facing; it arcs, lands, booms (AoE)
           const yaw = currentYaw * Math.PI / 180;
           const p = anchor.getPosition();
@@ -1014,15 +1101,25 @@ export function startCarlScene(canvas) {
           system.warning('Out of Jugs', 'No moonshine left. Improvise.');
         }
       }
-      // F = talk to a conversable NPC when near (Mordecai in the guild)
-      if (mordecai && mordecai.isReady() && !chatBusy && !dialogue.isOpen()) {
-        const mp = mordecai.entity.getPosition();
-        const near = Math.hypot(mp.x - _pos.x, mp.z - _pos.z) < 3.4;
-        talkHint.style.display = near ? 'block' : 'none';
-        if (near && kb.wasPressed(pc.KEY_F)) mordecaiChat();
-      } else {
-        talkHint.style.display = 'none';
+      // F — THE interact key (RectoR 2026-08-03): talk, open, use. Nearest
+      // interactable wins; the hint says what F will do right now.
+      let fHint = null, fAction = null, fDist = 99;
+      if (!chatBusy && !dialogue.isOpen()) {
+        if (mordecai && mordecai.isReady() &&
+            (sandbox || (typeof window !== 'undefined' && window.__act3 && window.__act3.done))) {
+          const mp = mordecai.entity.getPosition();
+          const d = Math.hypot(mp.x - _pos.x, mp.z - _pos.z);
+          if (d < 3.4 && d < fDist) { fDist = d; fHint = '<b style="color:#e8b74a">F</b> — Talk to Mordecai'; fAction = mordecaiChat; }
+        }
+        if (lootBoxEnt) {
+          const bp = lootBoxEnt.getPosition();
+          const d = Math.hypot(bp.x - _pos.x, bp.z - _pos.z);
+          if (d < 2.4 && d < fDist) { fDist = d; fHint = '<b style="color:#e8b74a">F</b> — Open loot box'; fAction = openLootBox; }
+        }
       }
+      if (fHint) { talkHint.innerHTML = fHint; talkHint.style.display = 'block'; }
+      else talkHint.style.display = 'none';
+      if (fAction && kb.wasPressed(pc.KEY_F)) fAction();
 
       // Protective Shell: a buff, not an attack — no actionLock, Carl keeps moving.
       if (kb.wasPressed(pc.KEY_T) && shellReady) {

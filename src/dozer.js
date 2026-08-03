@@ -45,6 +45,7 @@ export function createDozer(app, { anchor, audio, system, dialogue, getFloor, on
   let revealT = 0;
   let roadkillDone = false;
   let shakeT = 0;
+  let engine = null; // looping diesel bed (audio.playCine handle)
 
   app.assets.loadFromUrl('assets/models/dozer_game.glb', 'container', (err, asset) => {
     if (err) { console.error('[dozer] load failed:', err); return; }
@@ -106,6 +107,9 @@ export function createDozer(app, { anchor, audio, system, dialogue, getFloor, on
     system.notify({ type: 'warning', title: 'GOBLIN MURDER DOZER', body: 'Level 15 · City Boss. You are Level 1. We suggest cardio.', ttl: 6000 });
     audio.voice('rector_a2_sys_dozer_inspect_fx'); // RectoR-performed take (base id pending Harry)
     audio.play('stinger_boss', { vol: 0.9 });
+    audio.play('dozer_horn', { vol: 0.95, rate: 1 }); // it announces itself
+    if (engine) engine.stop(0.2);
+    engine = audio.playCine('dozer_engine', { vol: 0.55, loopStart: 0.1, loopEnd: 5.9 }); // diesel bed under the whole chase
     dialogue.chip('carl', 'Is that a bulldozer. Why do they have a bulldozer. WHO GAVE THE GOBLINS A BULLDOZER?', { expr: 'shocked', vo: 'vo_a2_carl_dozer_see', audio });
     shake(0.2, 0.5);
     console.log('DOZER: reveal');
@@ -114,6 +118,7 @@ export function createDozer(app, { anchor, audio, system, dialogue, getFloor, on
 
   function reset() {
     state = 'armed';
+    if (engine) { engine.stop(0.6); engine = null; }
     root.enabled = false;
     root.setPosition(START.x, 0, START.z);
     wpIndex = 0;
@@ -126,7 +131,8 @@ export function createDozer(app, { anchor, audio, system, dialogue, getFloor, on
     // the SLAM: it cannot brake — the wall brakes for it
     shake(0.4, 0.55);
     hitStop(app, 200, 0.05);
-    audio.play('explode', { vol: 0.55, rate: 0.6 }); // metal-on-stone stand-in until Harry's crush SFX
+    audio.play('dozer_crush', { vol: 0.95, rate: 0.9 }); // the wall wins
+    if (engine) engine.setVol(0.16, 1.4); // wedged: diesel idles low forever (spec ending state)
     const p = root.getPosition();
     dashDust(new pc.Vec3(p.x, 0.4, p.z + 1.2));
     dashDust(new pc.Vec3(p.x - 0.8, 0.6, p.z + 0.8));
@@ -158,7 +164,13 @@ export function createDozer(app, { anchor, audio, system, dialogue, getFloor, on
     if (state === 'reveal') {
       revealT += dt;
       faceToward(wx(WAYPOINTS[0][0]), wz(WAYPOINTS[0][1]), dt);
-      if (revealT > 2.2) { state = 'chase'; console.log('DOZER: chase'); }
+      if (revealT > 2.2) {
+        state = 'chase';
+        console.log('DOZER: chase');
+        // riders scream over the engine (sfx bus — never cuts a VO line)
+        setTimeout(() => audio.play('gob_ride1', { vol: 0.85 }), 2500);
+        setTimeout(() => audio.play('gob_ride2', { vol: 0.85 }), 11000);
+      }
       return;
     }
     // --- chase: barrel down the chain -------------------------------------
@@ -176,11 +188,30 @@ export function createDozer(app, { anchor, audio, system, dialogue, getFloor, on
       root.setPosition(p.x + (dx / d) * step, 0, p.z + (dz / d) * step);
       faceToward(tx, tz, dt);
     }
+    // scars: anything plowable in the blade's path gets its crushed sibling
+    const floor = getFloor();
+    if (floor && floor.swappables && floor.plow) {
+      const p2 = root.getPosition();
+      const rad2 = yaw * Math.PI / 180;
+      const fx2 = Math.sin(rad2), fz2 = Math.cos(rad2);
+      for (const sw of floor.swappables) {
+        if (sw.plowed) continue;
+        const dxs = sw.x - p2.x, dzs = sw.z - p2.z;
+        const ahead = dxs * fx2 + dzs * fz2;
+        const lat = Math.abs(dxs * fz2 - dzs * fx2);
+        if (ahead > -0.5 && ahead < 3.0 && lat < 2.1) {
+          floor.plow(sw);
+          audio.play('dozer_crush', { vol: 0.7, rate: 1.25, throttle: 150 });
+          dashDust(new pc.Vec3(sw.x, 0.5, sw.z));
+          shake(0.1, 0.18);
+        }
+      }
+    }
     // roadkill beat: it flattens its own escort passing the guild recess
     if (!roadkillDone && root.getPosition().z > ROADKILL_Z && root.getPosition().x > wx(16)) {
       roadkillDone = true;
-      audio.voice('vo_a2_gob_roadkill'); // Harry's take pending — placeholder-silent until it lands
-      audio.play('hit_melee', { vol: 0.9, rate: 0.6 });
+      audio.voice('vo_a2_gob_roadkill'); // landed 08-01 — plays for real now
+      audio.play('dozer_crush', { vol: 0.8, rate: 1.15 });
       shake(0.22, 0.3);
       console.log('DOZER: roadkill beat');
     }
@@ -194,7 +225,12 @@ export function createDozer(app, { anchor, audio, system, dialogue, getFloor, on
     }
   }
 
-  const api = { update, trigger, reset, root, isArmed: () => state === 'armed', getState: () => state, isReady: () => ready };
+  const api = {
+    update, trigger, reset, root,
+    isArmed: () => state === 'armed', getState: () => state, isReady: () => ready,
+    /** Act 3 calls this: the guild swallows the sound — diesel fades out. */
+    quietEngine: (fade = 1.6) => { if (engine) { engine.stop(fade); engine = null; } },
+  };
   if (typeof window !== 'undefined') window.__dozer = api;
   return api;
 }

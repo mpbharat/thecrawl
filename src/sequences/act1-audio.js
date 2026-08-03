@@ -102,7 +102,11 @@ export function startAct1Audio({ system, audio, anchor, dialogue, combat, achiev
   // first bark lands within a few seconds of arrival, then random 20–45s.
   const WALKWAY_Z = -56; // world z: the thoroughfare mouth (arch) onward
   let onWalkway = false, nextBarkAt = 0;
-  const playAmb = () => audio.play('gob_amb' + (1 + Math.floor(Math.random() * 3)), { vol: 0.35 });
+  // amb2 CUT from rotation (RectoR 2026-08-02): its gibberish syllables read
+  // as a voice saying "one one" during the fight — whisper QA confirms
+  // word-like content ("what what?"). Needs a wordless re-roll before rejoin.
+  const AMB_POOL = ['gob_amb1', 'gob_amb3'];
+  const playAmb = () => audio.play(AMB_POOL[Math.floor(Math.random() * AMB_POOL.length)], { vol: 0.35 });
   function startAmbience() {
     setInterval(() => {
       const near = anchor.getPosition().z > WALKWAY_Z;

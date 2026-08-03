@@ -99,7 +99,9 @@ export function initAchievements(system, audio) {
           : ' — Reward: None! Haha.'),
         ttl: 5200,
       });
-      if (audio) audio.play(a.reward ? 'coin' : 'notify', { vol: 0.55, throttle: 0 });
+      // reward boxes thunk (coin); plain achievements are SILENT — the notify
+      // chime is retired on all cards (RectoR chime ruling, re-applied here)
+      if (audio && a.reward) audio.play('coin', { vol: 0.55, throttle: 0 });
       await new Promise((r) => setTimeout(r, 1250)); // comic timing between cards
       done();
     }

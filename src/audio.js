@@ -30,6 +30,9 @@ const MANIFEST = {
   gob_amb1:      'assets/audio/vo/vo_a1_gob_amb1.m4a',
   gob_amb2:      'assets/audio/vo/vo_a1_gob_amb2.m4a',
   gob_amb3:      'assets/audio/vo/vo_a1_gob_amb3.m4a',
+  // dozer rider taunts — sfx bus so they yell OVER the engine bed (Harry note)
+  gob_ride1:     'assets/audio/vo/vo_a2_gob_ride1.m4a',
+  gob_ride2:     'assets/audio/vo/vo_a2_gob_ride2.m4a',
 };
 
 export function initAudio() {

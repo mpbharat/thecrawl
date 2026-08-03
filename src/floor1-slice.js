@@ -60,6 +60,8 @@ const DRESS = [
   // leg A: steam pipes along the walls
   ['scrap_pipes', 12, 28, 90, 1.7, 0], ['scrap_pipes', 10, 31, 90, -1.7, 0],
   ['scrap_tires', 10, 27, -30, -1.1, 0], ['debris_car', 12, 32, -110, 1.0, 0],
+  // mid-lane cart: Carl dodges it, the dozer doesn't — the first visible scar
+  ['debris_cart', 11, 29, 40, 0.3, 0],
   // the straight death run: junk hugs the walls, the middle stays a clean lane
   ['debris_car', 10, 40, 15, -1.1, 0], ['scrap_tires', 12, 43, 60, 1.1, 0],
   ['debris_cart', 10, 45, -140, -1.1, 0], ['scrap_barricade', 11, 48, 0, 0, 1.2],
@@ -159,6 +161,9 @@ const PIECES = [
     // Book 1 ch.3 canon furniture (Hermione guild delivery 2026-07-24)
     'guild_bed', 'guild_shelf_a', 'guild_shelf_b', 'guild_desk', 'guild_chair',
     'guild_urn', 'guild_rug',
+    // bespoke actors + Act-2 scar pairs (Hermione bespoke delivery)
+    'hero_guild_door_frame', 'hero_guild_door_leaf', 'loot_box_base', 'loot_box_lid',
+    'crushed_car', 'crushed_cart', 'crushed_sofa',
   ].map((n) => [`sub/${n}`, `${SUB}${n}.glb`, true]),
 ];
 
@@ -242,12 +247,38 @@ export async function buildSlice(app) {
     }
   }
 
-  // --- The guild door: back of the recess, auto-sink like every dungeon door -
+  // --- The guild door: the REAL Act-3 door (Hermione bespoke) — frame is a
+  //     wall-family drop-in at the recess boundary, leaf hinges on its left
+  //     jamb (origin ON the hinge line; negative local yaw opens INWARD).
+  //     Falls back to the wall_gated sink-door if the hero pieces are absent.
   const doors = [];
   {
     const px = wx(21) - CELL / 2, pz = wz(46); // boundary recess(20,46) | guild(21,46)
-    const mesh = place('wall_gated', px, 0, pz, 90, false);
-    if (mesh) doors.push({ mesh, bx: px, bz: pz, cx: px, cz: pz, y: 0, aabb: { x0: px - 0.6, x1: px + 0.6, z0: pz - 2, z1: pz + 2 } });
+    if (containers['sub/hero_guild_door_frame'] && containers['sub/hero_guild_door_leaf']) {
+      const frame = place('sub/hero_guild_door_frame', px, 0, pz, 90); // static, batched
+      const leaf = containers['sub/hero_guild_door_leaf'].instantiateRenderEntity();
+      frame.addChild(leaf); // parent rotation carries world placement
+      leaf.setLocalPosition(-1.32, 0, 0); // hinge line per contract
+      doors.push({ mesh: leaf, hinge: true, a: 0, bx: px, bz: pz, cx: px, cz: pz, y: 0,
+                   aabb: { x0: px - 0.6, x1: px + 0.6, z0: pz - 2, z1: pz + 2 } });
+    } else {
+      const mesh = place('wall_gated', px, 0, pz, 90, false);
+      if (mesh) doors.push({ mesh, bx: px, bz: pz, cx: px, cz: pz, y: 0, aabb: { x0: px - 0.6, x1: px + 0.6, z0: pz - 2, z1: pz + 2 } });
+    }
+  }
+
+  // --- Loot box: staged CLOSED by the guild counter — the Act-3 ceremony prop.
+  //     Lid is a live child on its back-hinge origin (rotate -X to flip open);
+  //     director finds it by name. Tiers = material tints later, one box.
+  if (containers['sub/loot_box_base'] && containers['sub/loot_box_lid']) {
+    const box = place('sub/loot_box_base', wx(21) + 0.5, 0.01, wz(45) - 0.4, 25, false);
+    if (box) {
+      box.name = 'loot_box';
+      const lid = containers['sub/loot_box_lid'].instantiateRenderEntity();
+      box.addChild(lid);
+      lid.setLocalPosition(0, 0.27, 0.45); // back hinge edge per contract
+      lid.name = 'loot_box_lid';
+    }
   }
 
   // --- Gateway at the thoroughfare mouth: ONE arch over the center lane,
@@ -268,15 +299,30 @@ export async function buildSlice(app) {
   // --- Stairs (KayKit placeholder until Harry's iron stairs) — north edge of
   //     the chamber so the spawn floor stays open and it reads as the way down.
   place('stairs', wx(5), 0, wz(4), 180);
+  // Act-2 scar pairs: these intact props can be PLOWED by the dozer — their
+  // crushed siblings share origin/footprint 1:1, so the swap is same-transform.
+  const SWAPPABLE = { debris_car: 'crushed_car', debris_cart: 'crushed_cart', debris_sofa: 'crushed_sofa' };
+  const swappables = [];
   for (const [name, gx, gz, ry, dx = 0, dz = 0, y = null] of DRESS) {
     const piece = containers[`sub/${name}`] ? `sub/${name}` : null;
     if (!piece) continue;
     const px = wx(gx) + dx, pz = wz(gz) + dz;
-    place(piece, px, y !== null ? y : 0.01, pz, ry);
+    const crushedName = SWAPPABLE[name];
+    const swappable = crushedName && containers[`sub/${crushedName}`];
+    // swappable props stay UNBATCHED so they can be destroyed at plow time
+    const ent = place(piece, px, y !== null ? y : 0.01, pz, ry, !swappable);
+    if (swappable && ent) swappables.push({ ent, crushed: `sub/${crushedName}`, x: px, z: pz, ry, plowed: false });
     // real fire where fire belongs
     if (name === 'scrap_brazier') addFlame(app, px, 1.05, pz, 0.9);
     if (name === 'guild_fireplace') addFlame(app, px, 0.65, pz - 0.5, 1.5);
   }
+  // the dozer calls this: intact prop out, crushed sibling in, same transform
+  const plow = (sw) => {
+    if (sw.plowed) return;
+    sw.plowed = true;
+    try { sw.ent.destroy(); } catch (_) {}
+    place(sw.crushed, sw.x, 0.01, sw.z, sw.ry, false);
+  };
   addFlame(app, wx(2), 0.35, wz(35), 0.55); // ambush-pocket embers
 
   const animLights = [];
@@ -351,6 +397,7 @@ export async function buildSlice(app) {
       { x: wx(11), z: wz(25), hp: 30 },
     ],
     mordecai: { x: wx(22) + 1.6, z: wz(47) - 0.8, ry: -95 }, // by the hearth, facing the door
+    swappables, plow, // Act-2 scars: dozer plows intact debris -> crushed siblings persist
     cell: CELL, ox: OX, oz: OZ,
   };
 }

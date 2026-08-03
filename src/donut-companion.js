@@ -123,6 +123,14 @@ export function createDonutCompanion(app, { anchor, getFloor, getCarl }) {
     age += dt;
     if (!ready) { trySetup(); return; }
     if (regroundAt > 0 && age >= regroundAt) { ground(); regroundAt = -1; }
+    // scripted acting: hold the pose/clip, no follow. One-shots hand control
+    // back when they finish; held loops wait for release().
+    if (acting) {
+      if (acting !== Infinity && model.anim.baseLayer.activeStateProgress >= 0.98) {
+        acting = 0; curClip = null; setClip('idle', 1);
+      }
+      return;
+    }
     const mdt = Math.min(dt, 0.05);
 
     heelTarget(_target);
@@ -196,7 +204,21 @@ export function createDonutCompanion(app, { anchor, getFloor, getCarl }) {
     }
   }
 
-  const api = { update, root, getEntity: () => model, isReady: () => ready, getClip: () => curClip };
+  // --- scripted acting (scenes drive her): clip overrides follow ------------
+  let acting = 0; // 0 = free; 1 = one-shot playing; Infinity = held loop
+  function act(name, { loop = false, rate = 1 } = {}) {
+    if (!ready || !anims[name]) return false;
+    curClip = null; // force reassign even if same clip
+    setClip(name, rate, loop);
+    acting = loop ? Infinity : 1;
+    return true;
+  }
+  const api = {
+    update, root, getEntity: () => model, isReady: () => ready, getClip: () => curClip,
+    act,                                     // play a clip, follow suspended
+    release: () => { acting = 0; curClip = null; }, // back to follow AI
+    setVisible: (v) => { root.enabled = !!v; },
+  };
   if (typeof window !== 'undefined') window.__donut = api;
   return api;
 }

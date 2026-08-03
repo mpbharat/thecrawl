@@ -184,7 +184,9 @@ export function initDialogue() {
   convo.addEventListener('pointerdown', (e) => { e.stopPropagation(); onAdvance(); });
   window.addEventListener('keydown', (e) => {
     if (!convo.classList.contains('on')) return;
-    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onAdvance(); }
+    // F is THE interact key (RectoR 2026-08-03) — advances conversation too.
+    // Space/Enter retired: Space is jump, and one key means one thing.
+    if (e.key === 'f' || e.key === 'F') onAdvance();
   });
 
   async function say(speaker, text, { expr = 'neutral', vo = null, audio = null } = {}) {
